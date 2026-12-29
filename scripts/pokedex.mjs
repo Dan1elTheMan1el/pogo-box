@@ -37,6 +37,23 @@ function maxBattles(events, now) {
     .flatMap((e) => { const m = e.name.match(/(Dynamax|Gigantamax) (.+?) (during|Max Battle|in Max)/); return m ? [[m[1], m[2]]] : []; });
 }
 
+/** "LC_2023_LONDON_GOFEST_001" -> "London GO Fest 2023", as the app's BackgroundNames does it. */
+const PLACES = {"GOFEST": "GO Fest", "GOTOUR": "GO Tour", "GOWA": "GO Wild Area", "CITYSAFARI": "City Safari", "SAFARI": "Safari", "AIRADVENTURES": "Air Adventures", "ROADTRIP": "Road Trip", "WCS": "World Championships", "NYC": "New York City", "LASVEGAS": "Las Vegas", "S24": "Season 24", "NT": "NT", "CR": "CR", "SEP": "September", "SG": "Singapore", "TW": "Taiwan", "MY": "Malaysia", "PH": "Philippines", "LOSANGELES": "Los Angeles", "MEXICOCITY": "Mexico City", "HONGKONG": "Hong Kong", "SAOPAULO": "São Paulo", "JERSEYCITY": "Jersey City", "NEWTAIPEICITY": "New Taipei City", "TAIPEICITY": "Taipei City", "SANFRANCISCO": "San Francisco", "RIODEJANEIRO": "Rio de Janeiro", "RDJ": "Rio de Janeiro", "BUENOSAIRES": "Buenos Aires", "POKELID": "Poké Lid", "MLB": "MLB", "NFL": "NFL", "NPB": "NPB", "FC": "FC", "KR": "Korea", "JP": "Japan", "BR": "Brazil", "ID": "Indonesia", "EMEA": "EMEA", "TPC30": "TPC 30th", "CON2025": "Con 2025", "GG2026": "GG 2026", "9THANNIVERSARY": "9th Anniversary", "10ANI2026": "10th Anniversary 2026", "S18": "Season 18", "DECEMBERCDRECAP": "December Community Day Recap", "COMMUNITYDAY": "Community Day", "DD": "Dual Destiny", "REGI": "Regi", "NO": "", "GLOBAL": "Global", "ULTRA": "Ultra", "WORMHOLE": "Wormhole"};
+function backgroundLabel(proto) {
+  const tokens = proto.replace(/^LC_/, "").replaceAll("SPECIALBACKGROUND_", "").replaceAll("SPECIAL_BACKGROUND_", "").split("_").flatMap((t) => {
+    if (t in PLACES) return [t];
+    const m = t.match(/^([A-Z]+)(20\d\d)$/);
+    return m ? [m[1], m[2]] : /^SEASON./.test(t) ? ["SEASON", t.slice(6)] : [t];
+  }).filter(Boolean);
+  const year = (t) => /^20\d\d$/.test(t), words = [];
+  tokens.filter((t) => !year(t)).forEach((t, i) => {
+    if (/^\d{2,}$/.test(t)) { if (+t > 1 || i === 0) words.push(String(+t)); }
+    else if (t in PLACES) { if (PLACES[t]) words.push(PLACES[t]); }
+    else words.push(t[0].toUpperCase() + t.slice(1).toLowerCase());
+  });
+  return [...words, ...tokens.filter(year)].join(" ") || proto;
+}
+
 export function pokedex({ pvpoke, master, pictures, events, before, now = Date.now() }) {
   const pics = new Set(pictures.pokemon.map((p) => p.replace(/\.\w+$/, "")));
   const list = pvpoke.pokemon, out = (p) => p.released !== false, tagged = (p, t) => p.tags?.includes(t);
@@ -92,5 +109,9 @@ export function pokedex({ pvpoke, master, pictures, events, before, now = Date.n
       ...(dynamax.has(dex) ? { x: as(dynamax.get(dex)) } : {}), ...(gigantamax.has(dex) ? { g: 1 } : {}),
     });
   }
-  return { species };
+  // [number, name, 1 when it isn't from a place]
+  const drawn = new Set((pictures.background ?? []).map((p) => p.replace(/\.\w+$/, "")));
+  const backgrounds = Object.values(master.locationCards ?? {}).filter((c) => drawn.has(String(c.id)))
+    .map((c) => [c.id, backgroundLabel(c.proto), ...(c.cardType === "SPECIAL_BACKGROUND" ? [1] : [])]);
+  return { species, backgrounds };
 }

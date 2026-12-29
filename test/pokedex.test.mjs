@@ -27,6 +27,12 @@ test("forms, costumes and Megas that are out", () => {
   assert.deepEqual(of(d, 201), { d: 201, n: "Unown", b: "F", i: 6, f: [[19, "S"]] });
 });
 
+test("backgrounds that have a picture, by name", () => {
+  const cards = [[4, "LC_2023_LONDON_GOFEST_001"], [9, "LC_SPECIALBACKGROUND_SEASON17", "SPECIAL_BACKGROUND"], [12, "LC_2025_CITYSAFARI2025_TW_002"], [99, "LC_HIDDEN"]];
+  const d = pokedex({ ...source, events: [], master: { ...source.master, locationCards: Object.fromEntries(cards.map(([id, proto, cardType]) => [id, { id, proto, cardType }])) }, pictures: { ...source.pictures, background: ["4.webp", "9.webp", "12.webp"] } });
+  assert.deepEqual(d.backgrounds, [[4, "London GO Fest 2023"], [9, "Season 17", 1], [12, "City Safari Taiwan 2 2025 2025"]]);
+});
+
 test("Dynamax from events once they start, with evolutions, and kept after", () => {
   const now = Date.parse("2027-01-05T00:00:00Z");
   const later = { ...source, pvpoke: { pokemon: source.pvpoke.pokemon.map((q) => ({ ...q, dex: q.dex < 100 && q.dex > 6 ? q.dex + 900 : q.dex })) }, master: { ...source.master, pokemon: { ...source.master.pokemon, 927: source.master.pokemon[27], 928: source.master.pokemon[28] } }, pictures: { pokemon: ["927_f52.webp", "928_f54.webp"] } };

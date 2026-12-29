@@ -82,7 +82,7 @@ const FILES = {
     // The copy published before keeps Max Pokémon whose event is over.
     const before = await readFile(`${OUT}/pokedex.json`, "utf8").then(JSON.parse).catch(() => null);
     return pokedex({ pvpoke: await pvpoke, master, pictures, events, before });
-  }, (d) => d.species.length > 900 && d.species.filter((s) => s.f).length > 80 && d.species.filter((s) => s.c).length > 50],
+  }, (d) => d.species.length > 900 && d.species.filter((s) => s.f).length > 80 && d.species.filter((s) => s.c).length > 50 && d.backgrounds.length > 200],
 };
 
 await mkdir(OUT, { recursive: true });
