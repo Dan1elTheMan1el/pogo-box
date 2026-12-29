@@ -1,9 +1,9 @@
-# Rebuilds the game data every hour and commits what changed to the "data" branch, where the app reads it.
+# Rebuilds the game data every 3 hours and commits what changed to the "data" branch, where the app reads it.
 # No secrets. When a source is down, its old copy stays, the rest still updates, and the run is marked as failed.
 name: data
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 */3 * * *"
   push:
     branches: [main]
     paths: ["scripts/**", ".github/workflows/data.yml"]
