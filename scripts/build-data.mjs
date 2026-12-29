@@ -38,6 +38,8 @@ function battle(gm) {
         "legacyMoves", "released"]),
       tags: (p.tags ?? []).filter((t) => ["legendary", "mythical", "ultrabeast", "mega", "duplicate"].includes(t)),
       ...(p.formChange ? { formChange: true } : {}),
+      // The attack a Mega that can reach Super Max Level always has.
+      ...(p.tags?.includes("mega") && p.extraChargedMoves ? { extraChargedMoves: p.extraChargedMoves } : {}),
     })),
   };
 }
