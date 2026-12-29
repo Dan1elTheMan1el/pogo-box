@@ -6,7 +6,6 @@
 import { API, first, img, loadIcons, sticker } from "./icons.js";
 import { $, LongList, el, icon, load, number, store } from "./dom.js";
 import { matcher, searchContext } from "./search.js";
-import { GAME_LIMIT, selectionSearch } from "./selection.js";
 
 const shareId = new URLSearchParams(location.search).get("id") || "";
 
@@ -70,7 +69,7 @@ const recent = (p) => (p.tr > 1 ? p.tr : p.dt || 0);
 const SIZE = { 1: "XXS", 2: "XS", 4: "XL", 5: "XXL" };
 const MAX_MOVE = { 1: "Max Attack", 2: "Max Guard", 3: "Max Spirit" };
 const MEGA_LEVEL = { 1: "Base", 2: "High", 3: "Max" };
-const LEAGUE = { GL: ["Great League", "#3D8BFF"], UL: ["Ultra League", "#E0B21E"], ML: ["Master League", "#8E5BD8"] };
+const LEAGUE = { LL: ["Little Cup", "#D0607A"], GL: ["Great League", "#3D8BFF"], UL: ["Ultra League", "#E0B21E"], ML: ["Master League", "#8E5BD8"] };
 const REGIONS = [[1, "Kanto"], [152, "Johto"], [252, "Hoenn"], [387, "Sinnoh"], [494, "Unova"], [650, "Kalos"], [722, "Alola"], [810, "Galar"], [899, "Hisui"], [906, "Paldea"]];
 const monthFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
@@ -495,11 +494,9 @@ async function showMap() {
 function setupPicking() {
   $("stopPicking").addEventListener("click", () => choosing(false));
   $("pickAll").addEventListener("click", () => { state.shown.forEach((p) => state.picks.add(p)); picksChanged(); });
-  $("copySearch").addEventListener("click", copySearch);
   $("copyList").addEventListener("click", () => copyList());
 }
 function choosing(on) { state.choosing = on; if (!on) state.picks.clear(); picksChanged(); }
-let ready = null;
 function picksChanged() {
   const { picks, shown } = state, on = !!state.choosing;
   $("tools").hidden = on; $("picking").hidden = !on;
@@ -510,46 +507,10 @@ function picksChanged() {
   document.querySelector("main").classList.toggle("choosing", on);
   list.box.style.marginBottom = on ? "72px" : "";
   for (const t of document.querySelectorAll("main [data-i]")) t.classList.toggle("on", picks.has(state.data.p[+t.dataset.i]));
-  ready = null;
-}
-
-function findSearch() {
-  const picks = [...state.picks].map((p) => p.i);
-  // Big groups take a moment, so it's worked out off the page where that's possible.
-  return (ready ??= searchWorker(picks).catch(() => selectionSearch(picks.map((i) => state.data.p[i]), state.ctx)));
-}
-let searcher = null, searcherBusy = false;
-function searchWorker(picks) {
-  if (searcherBusy) { searcher.terminate(); searcher = null; }
-  if (!searcher) { searcher = new Worker(new URL("worker.js", import.meta.url), { type: "module" }); searcher.postMessage({ collection: state.data }); }
-  searcherBusy = true;
-  return new Promise((yes, no) => {
-    searcher.onmessage = ({ data: m }) => { searcherBusy = false; yes(m.result); };
-    searcher.onerror = () => { searcherBusy = false; searcher = null; no(new Error("worker")); };
-    searcher.postMessage({ picks });
-  });
 }
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-}
-
-async function copySearch() {
-  popup("Working it out…");
-  const r = await findSearch();
-  const others = `${number.format(r.others)} ${r.others === 1 ? "other" : "others"}`;
-  const exact = r.others === 0 && !r.needs;
-  const done = async (notes) => {
-    const ok = await copyText(r.text);
-    if (!state.data.whole) notes.push("Only part of the storage was shared, so it may find others too.");
-    if (r.today) notes.push("Use it soon: it goes by how many days ago they were caught.");
-    popup(ok ? "Copied" : "Copy this search", { ok, notes: ["Paste it in the storage this collection came from.", ...notes], text: ok ? null : r.text });
-  };
-  if (exact) return done([]);
-  const why = r.needs
-    ? [`An exact search would be at least ${number.format(r.needs)} characters, and the game only takes ${number.format(GAME_LIMIT)}. Try fewer Pokémon at a time.`, r.text ? `The closest one that fits also finds ${others}.` : null]
-    : [`It would also find ${others} that the game's search can't tell apart from your picks.`];
-  popup("No exact search", { notes: why.filter(Boolean), action: r.text ? ["Copy anyway", () => done([`It also finds ${others}.`])] : null });
 }
 
 /** "Shiny Pikachu, CP 764, 96% IV (15/14/14), level 25", one per line. */
@@ -656,10 +617,10 @@ function closePanel() { if (history.state?.panel) history.back(); else hidePanel
 const X = "M6 6L18 18M18 6L6 18";
 const topBar = (title, ...more) => el("div", { class: "top" }, el("button", { type: "button", "aria-label": "Close", onclick: closePanel }, icon(X, 24)), el("h2", { text: title }), ...more);
 
-function popup(title, { ok = null, notes = [], text = null, action = null } = {}) {
+function popup(title, { ok = null, notes = [], text = null } = {}) {
   const badge = ok === null && !notes.length ? null : el("div", { class: "badge" + (ok || text ? "" : " warn") }, icon(ok || text ? "M5.500 12.500L10 17L18.500 7.500" : "M12 5V13M12 18.500V18.600", 44, { width: 3 }));
   openPanel("popup", title, badge, el("h2", { text: title }), ...notes.map((n) => el("p", { text: n })), text ? el("pre", { text, tabindex: "0" }) : null,
-    el("div", { class: "two" }, el("button", { type: "button", class: "outline", text: "Close", onclick: closePanel }), action ? el("button", { type: "button", class: "solid", text: action[0], onclick: action[1] }) : null));
+    el("div", { class: "two" }, el("button", { type: "button", class: "outline", text: "Close", onclick: closePanel })));
 }
 
 function filterPanel() {
@@ -714,6 +675,30 @@ function step(by) {
 const kv = (label, ...value) => el("div", { class: "kv" }, el("span", { text: label }), el("div", {}, ...value));
 const card = (title, ...rows) => (rows.flat().some(Boolean) ? el("section", { class: "card" }, title ? el("h3", { text: title }) : null, ...rows) : null);
 
+const CAPS = [["LL", 500], ["GL", 1500], ["UL", 2500], ["ML", null]];
+const ranked = new Map();
+/** Its rank in every league, as itself or whatever it can still become. Worked out here from the shared IVs. */
+function pvpCard(p) {
+  const rows = el("div", { class: "leagues" }), box = card("PvP", rows, el("p", { class: "note", text: "Best IV rank as this Pokémon or an evolution, at or above its current level (up to level 50)" }));
+  const note = (text) => rows.replaceChildren(el("p", { class: "note", text }));
+  const show = (all) => {
+    const lines = CAPS.flatMap(([key], i) => {
+      if (!all[i]) return [];
+      const [rank, percent, evolved] = all[i], [name, color] = LEAGUE[key], tag = el("span", { class: "league", text: key, title: name });
+      tag.style.color = color; tag.style.background = color + "26";
+      return [el("div", { class: "kv" }, tag, el("b", { text: `#${number.format(rank)}` }), el("span", { text: `${percent.toFixed(1)}%` }), el("div", { text: evolved || speciesName(p) }))];
+    });
+    if (lines.length) rows.replaceChildren(...lines); else note("No league fits at its current level");
+  };
+  if (ranked.has(p.i)) show(ranked.get(p.i));
+  else {
+    note("Working out ranks…");
+    inWorker({ leagues: { caps: CAPS.map(([, cap]) => cap), mon: { d: p.d, fl: p.fl, lv: p.lv, iv: p.iv } } })
+      .then((all) => { ranked.set(p.i, all); show(all); }, () => note("The game's stats didn't load. Check your connection and open this again."));
+  }
+  return box;
+}
+
 function showDetail() {
   const { among, at } = state.detail, p = among[at], d = state.data;
   const move = (by, label, path) => el("button", { type: "button", "aria-label": label, disabled: by < 0 ? at === 0 : at >= among.length - 1, onclick: () => step(by) }, icon(path, 24, { width: 2.8 }));
@@ -731,12 +716,7 @@ function showDetail() {
     bar.style.setProperty("--v", p.iv[i]);
     return el("div", { class: "stat" }, el("span", { text: label }), bar, el("b", { text: String(p.iv[i]) }));
   })));
-  if (p.pvp?.length) add(card("PvP", p.pvp.map(([league, rank, pct, target]) => {
-    const [name, color] = LEAGUE[league] || [league, "#8E8272"];
-    const tag = el("span", { class: "league", text: league, title: name });
-    tag.style.color = color; tag.style.background = color + "26";
-    return el("div", { class: "kv" }, tag, el("b", { text: `#${number.format(rank)}` }), el("span", { text: `${pct}%` }), el("div", { text: target && target !== speciesName(p) ? target : "" }));
-  })));
+  if (p.iv) add(pvpCard(p));
   if (p.m) {
     const show = (id) => (id ? [typeIcon(d.moves?.[id]?.[1] || 0), d.moves?.[id]?.[0] || `Move ${id}`] : ["—"]);
     add(card("Moves", kv("Fast", ...show(p.m[0])), kv("Charged", ...show(p.m[1])), p.m[2] ? kv("Second charged", ...show(p.m[2])) : null));

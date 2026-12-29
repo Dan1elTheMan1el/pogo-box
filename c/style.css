@@ -178,6 +178,7 @@ main > .scroller.dim { opacity: .45; }
 .sub { color: var(--muted); font-size: 15px; }
 .stat { display: flex; align-items: center; gap: 0; padding: 5px 16px; } .stat span { width: 72px; } .stat i { flex: 1; height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; } .stat i::after { content: ""; display: block; height: 100%; width: calc(var(--v) * 100% / 15); border-radius: 5px; background: var(--good-bar); } .stat i.full::after { background: var(--full-bar); } .stat b { width: 32px; text-align: right; font-weight: 700; }
 .kv { display: flex; align-items: center; gap: 12px; padding: 7px 16px; } .kv > span { flex: none; } .kv > div { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; text-align: right; font-weight: 700; } .kv img { width: 18px; height: 18px; margin-top: -3px; }
+.leagues + .note { padding: 5px 16px 8px; } .leagues .note { padding: 7px 16px; }
 .league { font-size: 12px; font-weight: 700; border-radius: 4px; padding: 3px 6px 1px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px; }
 .filters-top { flex: none; display: flex; align-items: center; padding: 14px 10px 6px 16px; } .filters-top h2 { flex: 1; font-size: 24px; font-weight: 900; }
