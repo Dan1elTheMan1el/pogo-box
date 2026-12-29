@@ -1,0 +1,46 @@
+# Rebuilds the game data every hour and commits what changed to the "data" branch, where the app reads it.
+# No secrets. When a source is down, its old copy stays, the rest still updates, and the run is marked as failed.
+name: data
+on:
+  schedule:
+    - cron: "23 * * * *"
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/data.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: data
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Open the data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin data; then git worktree add -B data "$RUNNER_TEMP/data" FETCH_HEAD
+          else git worktree add --orphan -b data "$RUNNER_TEMP/data"; fi
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: node scripts/build-data.mjs "$RUNNER_TEMP/data"
+      - name: Publish what changed
+        run: |
+          cp data-notes.md "$RUNNER_TEMP/data/README.md"
+          cd "$RUNNER_TEMP/data"
+          git add -A
+          git diff --cached --quiet && { echo "Nothing changed"; exit 0; }
+          git commit -qm "Update: $(git diff --cached --name-only | tr '\n' ' ')"
+          git push origin HEAD:data
+      - name: Report a failed source
+        if: steps.build.outcome == 'failure'
+        run: exit 1
