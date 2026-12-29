@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { pokedex } from "../scripts/pokedex.mjs";
+
+const p = (dex, speciesId, speciesName, more = {}) => ({ dex, speciesId, speciesName, released: true, ...more });
+const f = (form, name, proto, isCostume) => ({ form, name, proto, isCostume });
+const source = {
+  pvpoke: { pokemon: [
+    p(27, "sandshrew", "Sandshrew"), p(27, "sandshrew_alolan", "Sandshrew (Alolan)", { family: { evolutions: ["sandslash_alolan"] } }), p(28, "sandslash_alolan", "Sandslash (Alolan)"), p(28, "sandslash", "Sandslash"),
+    p(6, "charizard", "Charizard"), p(6, "charizard_mega_x", "Charizard (Mega X)", { tags: ["mega"] }), p(6, "charizard_shadow", "Charizard (Shadow)", { tags: ["shadow"] }),
+    p(201, "unown", "Unown"), p(493, "arceus", "Arceus", { released: false }),
+  ] },
+  master: { costumes: { 3: { name: "Gofest 2021 Noevolve" } }, pokemon: {
+    27: { name: "Sandshrew", defaultFormId: 1, forms: { 1: f(1, "Normal", "SANDSHREW_NORMAL"), 52: f(52, "Alola", "SANDSHREW_ALOLA") } }, 28: { name: "Sandslash", defaultFormId: 2, forms: { 2: f(2, "Normal", "N"), 54: f(54, "Alola", "SANDSLASH_ALOLA") } },
+    6: { name: "Charizard", defaultFormId: 178, misc: { tradable: true }, forms: { 178: f(178, "Normal", "N"), 951: f(951, "Copy 2019", "CHARIZARD_COPY_2019"), 9: f(9, "Hidden", "CHARIZARD_HIDDEN") } },
+    201: { name: "Unown", defaultFormId: 6, forms: { 6: f(6, "F", "UNOWN_F"), 19: f(19, "S", "UNOWN_S") } }, 493: { name: "Arceus", forms: {} },
+  } },
+  pictures: { pokemon: ["27.webp", "27_f52.webp", "28_f54.webp", "6.webp", "6_f951.webp", "6_e1.webp", "6_e2.webp", "6_e3.webp", "6_c3_s.webp", "201_f19.webp"] },
+};
+const events = (...e) => e.map(([name, start]) => ({ name, start, eventType: "max-mondays" }));
+const of = (d, dex) => d.species.find((s) => s.d === dex);
+
+test("forms, costumes and Megas that are out", () => {
+  const d = pokedex({ ...source, events: [] });
+  assert.deepEqual(d.species.map((s) => s.d), [6, 27, 28, 201]);
+  assert.deepEqual(of(d, 6), { d: 6, n: "Charizard", c: [[3, "GO Fest 2021"]], e: [[951, "Clone"]], m: [2, 3], s: 1, t: 1, x: 1, g: 1 });
+  assert.deepEqual(of(d, 201), { d: 201, n: "Unown", b: "F", i: 6, f: [[19, "S"]] });
+});
+
+test("Dynamax from events once they start, with evolutions, and kept after", () => {
+  const now = Date.parse("2027-01-05T00:00:00Z");
+  const later = { ...source, pvpoke: { pokemon: source.pvpoke.pokemon.map((q) => ({ ...q, dex: q.dex < 100 && q.dex > 6 ? q.dex + 900 : q.dex })) }, master: { ...source.master, pokemon: { ...source.master.pokemon, 927: source.master.pokemon[27], 928: source.master.pokemon[28] } }, pictures: { pokemon: ["927_f52.webp", "928_f54.webp"] } };
+  const ev = events(["Dynamax Alolan Sandshrew during Max Monday", "2027-01-04T06:00:00.000"], ["Dynamax Unown during Max Monday", "2027-01-11T06:00:00.000"]);
+  assert.equal(of(pokedex({ ...later, events: ev, now: now - 2 * 86400000 }), 927).x, undefined);
+  const d = pokedex({ ...later, events: ev, now });
+  assert.equal(of(d, 927).x, 52); assert.equal(of(d, 928).x, 54); assert.equal(of(d, 201).x, undefined);
+  const after = pokedex({ ...later, events: [], before: d, now });
+  assert.equal(of(after, 927).x, 52); assert.equal(of(after, 928).x, 54);
+});
