@@ -9,6 +9,7 @@ Built every 3 hours by `scripts/build-data.mjs` on the `main` branch. Don't edit
 | `raids.json` | Current raid bosses | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
 | `rocket.json` | Current Team GO Rocket lineups | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
 | `research.json` | Current field research | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
+| `pokedex.json` | Forms, costumes, Megas, Shadows and Max Pokémon for the Pokédex | [PvPoke](https://github.com/pvpoke/pvpoke), [WatWowMap](https://github.com/WatWowMap/Masterfile-Generator), [LeekDuck.com](https://leekduck.com) through ScrapedDuck |
 
 If you use the LeekDuck data, follow [ScrapedDuck's terms](https://github.com/bigfoott/ScrapedDuck#for-developers): credit both, and don't put it behind a paywall or ads.
 
