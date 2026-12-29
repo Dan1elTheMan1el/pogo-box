@@ -49,10 +49,8 @@ h2+.lead{margin-top:12px}
 .hero{padding:28px 0 72px;display:grid;gap:36px}
 .hero .lead{margin:18px 0 26px;font-size:1.1875rem}
 
-.pair{display:grid;gap:24px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .pair figcaption{font-weight:700;line-height:1.3;margin-top:10px}
-.pair .game{display:flex;flex-direction:row-reverse;align-items:flex-end;gap:16px}
-.pair .game img{width:68%;flex:none}
 
 .night{background:var(--night);color:#F4F7E9}
 .night .wrap{display:grid;gap:32px;padding:64px 0}
@@ -82,13 +80,44 @@ footer p+p{margin-top:8px}
 
 @media (min-width:940px){
   .hero{grid-template-columns:5fr 6fr;gap:56px;align-items:center;padding:36px 0 96px}
-  .pair{grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  .pair .game{display:block;margin-top:56px}
-  .pair .game img{width:100%}
+  .pair .game{margin-top:56px}
   .night .wrap,.gain{grid-template-columns:1fr 1fr;align-items:center;gap:56px}
   .night .wrap{padding:88px 0}
   .two{grid-template-columns:1fr 1fr;padding:104px 0}
   .shizuku .wrap{grid-template-columns:1fr 1fr;gap:64px;padding:88px 0}
+}
+@media (max-width:600px){
+  body{font-size:1rem}
+  .wrap{width:min(100% - 32px,1120px)}
+  .top{padding:12px 0}
+  .top img{width:36px;height:36px}
+  .hero{padding:16px 0 40px;gap:28px}
+  .hero .lead{margin:14px 0 20px;font-size:1.0625rem}
+  .btns{gap:10px}
+  .btns .btn{flex:1 1 0;padding-inline:12px;white-space:nowrap}
+  .wrap figure img,.two img,.gain img{border-width:4px;border-radius:18px}
+  .pair{gap:10px}
+  .pair figure img{border-width:3px;border-radius:14px;aspect-ratio:900/1010;object-fit:cover;object-position:top}
+  .pair figcaption{font-size:.9375rem;margin-top:8px}
+  h2+.lead{margin-top:8px}
+  .night .wrap{padding:40px 0 44px;gap:22px}
+  .night img{border-width:4px;border-radius:28px}
+  .two{gap:44px;padding:44px 0}
+  .two img{margin-top:18px}
+  /* two rows of the shared list are enough here */
+  .two img[src*=share]{aspect-ratio:900/925;object-fit:cover;object-position:top}
+  .gain{gap:18px;padding-bottom:48px}
+  .shizuku .wrap{padding:44px 0;gap:28px}
+  .shizuku ol{gap:16px}
+  .shizuku li{grid-template-columns:38px 1fr;gap:14px}
+  .shizuku li::before{width:38px;height:38px;font-size:1.15rem}
+  .shizuku .btns{margin-top:18px}
+  .get{padding:44px 0}
+  .get img{width:64px;height:64px;margin-bottom:14px}
+  .get .lead{margin-bottom:18px}
+  .get .btns{width:100%;flex-direction:column}
+  .get .btn{flex:none}
+  footer{padding:20px 0 28px;font-size:.875rem}
 }
 </style>
 </head>
@@ -107,8 +136,8 @@ footer p+p{margin-top:8px}
     <div class="btns"><a class="btn" href="#get">Get the app</a><a class="btn line" href="#shizuku">What it needs</a></div>
   </div>
   <div class="pair">
-    <figure class="app"><img src="img/search.webp" width="900" height="1011" alt="Pogo Scanner showing a search for iv96-100 with five Pokémon picked"><figcaption>Pick them in Pogo Scanner</figcaption></figure>
-    <figure class="game"><img src="img/game.webp" width="900" height="1047" alt="The same five Pokémon found by a search in Pokémon GO"><figcaption>Find them in Pokémon GO</figcaption></figure>
+    <figure class="app"><img src="img/search.webp" width="900" height="1011" alt="Pogo Scanner showing a search for iv96-100 with five Pokémon picked"><figcaption>Pick in Pogo Scanner</figcaption></figure>
+    <figure class="game"><img src="img/game.webp" width="900" height="1047" alt="The same five Pokémon found by a search in Pokémon GO"><figcaption>Find in Pokémon GO</figcaption></figure>
   </div>
 </section>
 
