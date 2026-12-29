@@ -124,6 +124,13 @@ function phrase(t, ctx) {
       return inRange(bucket, r);
     };
   }
+  // iv95-100, iv90-, iv-10, iv96: overall IV %, rounded the way it's shown. Only here and in the app, not in the game.
+  m = /^iv([\d-]+)%?$/.exec(t);
+  if (m) {
+    const r = range(m[1]);
+    if (!r) return NONE;
+    return (p) => !!p.iv && inRange(Math.round(((p.iv[0] + p.iv[1] + p.iv[2]) * 100) / 45), r);
+  }
   // {N}*: appraisal stars by IV sum.
   m = /^([\d-]+)\*$/.exec(t);
   if (m) {

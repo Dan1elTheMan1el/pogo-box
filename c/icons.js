@@ -47,3 +47,64 @@ export function img(src, cls, alt = "") {
   i.addEventListener("error", () => { if (i.src.startsWith(CDN)) i.src = i.src.replace(CDN, RAW); else i.remove(); });
   return i;
 }
+
+// ---- Stickers: a Pokémon's picture with a white die-cut edge, cut off the page by edge.js --------
+
+const cut = new Map(), waiting = new Map(); // address -> finished picture; address -> what's waiting for it
+let cutter = null, busy = 0;
+
+/** A Pokémon as a sticker. The edge is part of the picture, as in the app. */
+export function sticker(p) {
+  const src = pokemonIcon(p);
+  if (!src) return null;
+  const i = el("img", { class: "sticker", alt: "", decoding: "async", draggable: "false" });
+  if (cut.has(src)) i.src = cut.get(src);
+  else if (cutter === false) plain(i, src);
+  else {
+    if (waiting.has(src)) waiting.get(src).push(i); else waiting.set(src, [i]);
+    queueMicrotask(next);
+  }
+  return i;
+}
+
+/** Where the edge can't be cut: the bare picture, with one drawn by the style sheet. */
+function plain(i, src) {
+  i.classList.add("plain");
+  i.addEventListener("error", () => { if (i.src.startsWith(CDN)) i.src = i.src.replace(CDN, RAW); else i.remove(); });
+  i.src = src;
+}
+function giveUp() {
+  cutter?.terminate?.();
+  cutter = false;
+  for (const [src, all] of waiting) all.forEach((i) => plain(i, src));
+  waiting.clear();
+}
+function next() {
+  if (cutter === null) {
+    if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return giveUp();
+    cutter = new Worker(new URL("edge.js", import.meta.url), { type: "module" });
+    cutter.onerror = giveUp;
+    cutter.onmessage = ({ data: m }) => {
+      busy--;
+      const all = waiting.get(m.url) || [];
+      waiting.delete(m.url);
+      if (m.blob) { cut.set(m.url, URL.createObjectURL(m.blob)); all.forEach((i) => { i.src = cut.get(m.url); }); }
+      else all.forEach((i) => plain(i, m.url));
+      next();
+    };
+  }
+  // What's on screen first, from the top; ones scrolled past before their turn are left for next time.
+  const turn = [];
+  for (const [src, all] of waiting) {
+    if (all.sent) continue;
+    const i = all.find((x) => x.isConnected);
+    if (!i) { waiting.delete(src); continue; }
+    const top = i.getBoundingClientRect().top;
+    turn.push([top < -60 || top > innerHeight ? 1e5 + Math.abs(top) : top, src, all]);
+  }
+  turn.sort((a, b) => a[0] - b[0]);
+  for (const [, src, all] of turn.slice(0, Math.max(0, 10 - busy))) {
+    all.sent = true; busy++;
+    cutter.postMessage({ url: src, from: [src, src.replace(CDN, RAW)] });
+  }
+}

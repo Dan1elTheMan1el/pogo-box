@@ -1,7 +1,7 @@
 // The collection hall: every collection whose owner put it here, from the app's Worker (/v1/hall).
 // Titles are written by users, so they only ever go in as text.
 import { $, el, number } from "../c/dom.js";
-import { API, img, loadIcons, pokemonIcon } from "../c/icons.js";
+import { API, loadIcons, sticker } from "../c/icons.js";
 
 const SORTS = [
   ["Newest", (a, b) => b.u - a.u],
@@ -22,7 +22,7 @@ function when(ms) {
 function card(c) {
   const [first, ...rest] = [`${number.format(c.n)} Pokémon`, c.s ? `${number.format(c.s)} shiny` : null, c.w ? `${number.format(c.w)} hundo${c.w === 1 ? "" : "s"}` : null].filter(Boolean);
   return el("li", {}, el("a", { href: `../c/?id=${encodeURIComponent(c.id)}` },
-    el("div", { class: "shelf", "aria-hidden": "true" }, c.p.map(([d, f, co, g, a, s]) => { const i = img(pokemonIcon({ d, f, c: co, g, a, s }), ""); if (i) i.loading = "lazy"; return i; })),
+    el("div", { class: "shelf", "aria-hidden": "true" }, c.p.map(([d, f, co, g, a, s]) => sticker({ d, f, c: co, g, a, s }))),
     el("div", { class: "info" }, el("h2", { text: c.t || "Pokémon collection" }), el("p", { text: [first, ...rest].join(", ") }), el("p", { text: `Updated ${when(c.u)}` }))));
 }
 

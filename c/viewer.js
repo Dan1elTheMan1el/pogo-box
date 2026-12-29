@@ -3,7 +3,7 @@
 // can swipe through, and picking several to copy. The map is only there when catch locations were shared.
 // Everything user-written (title, nicknames, tags) goes in as text.
 
-import { API, first, img, loadIcons, pokemonIcon } from "./icons.js";
+import { API, first, img, loadIcons, sticker } from "./icons.js";
 import { $, LongList, el, icon, load, number, store } from "./dom.js";
 import { matcher, searchContext } from "./search.js";
 import { GAME_LIMIT, selectionSearch } from "./selection.js";
@@ -11,7 +11,7 @@ import { GAME_LIMIT, selectionSearch } from "./selection.js";
 const shareId = new URLSearchParams(location.search).get("id") || "";
 
 const state = {
-  data: null, ctx: null, shown: [], sections: [], columns: 5,
+  data: null, ctx: null, ranks: null, evolutions: true, sorted: null, shown: [], sections: [], columns: 5,
   query: "", sort: "recent", desc: true, view: "small", filters: new Set(), types: new Set(), cp: null, iv: null,
   picks: new Set(), detail: null, camera: null,
 };
@@ -42,7 +42,7 @@ const marksOf = (p) => MARKS.filter((m) => m.test(p));
 function art(p, withMarks = 0) {
   const box = el("div", { class: "art" });
   if (p.bg) box.append(img(first("background", String(p.bg)), "bg") || "");
-  box.append(img(pokemonIcon(p), "sticker") || "");
+  box.append(sticker(p) || "");
   if (withMarks) {
     const at = (key, side, n, edge) => { const i = mark({ key }, "mark"); i.style[side] = `${withMarks + n * 13}px`; i.style[edge] = "0"; box.append(i); };
     if (p.s) at("shiny", "left", 0, "top");
@@ -60,7 +60,7 @@ function art(p, withMarks = 0) {
 // ---- Pokémon facts -------------------------------------------------------------------------
 
 const speciesName = (p) => state.data.species[p.d] || `#${p.d}`;
-const nameOf = (p) => p.n || speciesName(p);
+const nameOf = (p) => p.n?.trim() || speciesName(p);
 const ivSum = (p) => (p.iv ? p.iv[0] + p.iv[1] + p.iv[2] : -1);
 const ivPct = (p) => Math.round((ivSum(p) * 100) / 45);
 const ivClass = (p) => "iv" + (ivSum(p) === 45 ? " full" : (ivSum(p) * 100) / 45 >= 80 ? " good" : "");
@@ -74,21 +74,41 @@ const LEAGUE = { GL: ["Great League", "#3D8BFF"], UL: ["Ultra League", "#E0B21E"
 const REGIONS = [[1, "Kanto"], [152, "Johto"], [252, "Hoenn"], [387, "Sinnoh"], [494, "Unova"], [650, "Kalos"], [722, "Alola"], [810, "Galar"], [899, "Hisui"], [906, "Paldea"]];
 const monthFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
-/** [band]: the heading a Pokémon goes under. [value]: what a tile shows instead of CP. [sign]: beside a dragged marker. */
+/** One of the PvP sorts. Ranks come from the shared IVs, so nothing more had to be shared. */
+const league = (key, label, cap) => ({
+  key, label, short: label.split(" ")[0], cap, detail: cap ? `CP ${number.format(cap)}` : "No CP limit", needs: () => has("iv"), pvp: true,
+  value: (p) => (state.ranks[p.i] ? `#${state.ranks[p.i][0]}` : "–"), sign: (p) => (state.ranks[p.i] ? `Rank ${state.ranks[p.i][0]}` : "Not eligible"),
+  long: (p) => { const r = state.ranks[p.i]; return r ? `Rank ${r[0]}${r[2] ? ` as ${r[2]}` : ""}, ${r[1].toFixed(1)}%` : "Not eligible"; },
+  band: (p) => {
+    const r = state.ranks[p.i]?.[0];
+    return !r ? "Not eligible" : r <= 10 ? "Rank 1 to 10" : r <= 50 ? "Rank 11 to 50" : r <= 100 ? "Rank 51 to 100" : r <= 500 ? "Rank 101 to 500" : r <= 1000 ? "Rank 501 to 1,000" : r <= 2000 ? "Rank 1,001 to 2,000" : "Rank 2,001 and up";
+  },
+});
+const letter = (p) => /^\p{L}/u.test(nameOf(p));
+
+/**
+ * [band]: the heading a Pokémon goes under. [value]: what a tile shows instead of CP; [long]: what a list shows.
+ * [sign]: beside a dragged marker. [named]: small stickers say who it is. [order]: what high and low mean here.
+ */
 const SORTS = [
-  { key: "recent", label: "Recent", needs: () => has("caught") || has("trade"), cmp: (a, b) => recent(a) - recent(b), band: (p) => (recent(p) ? monthFmt.format(new Date(recent(p))) : "No date"), sign: (p) => (recent(p) ? date(recent(p)) : "No date") },
+  { key: "recent", label: "Recent", named: true, order: ["newest first", "oldest first"], needs: () => has("caught") || has("trade"), cmp: (a, b) => recent(a) - recent(b), band: (p) => (recent(p) ? monthFmt.format(new Date(recent(p))) : "No date"), sign: (p) => (recent(p) ? date(recent(p)) : "No date") },
   { key: "cp", label: "CP", cmp: (a, b) => a.cp - b.cp, sign: (p) => `CP ${number.format(p.cp)}`,
     band: (p) => { const n = Math.floor(p.cp / 500) * 500; return n >= 4000 ? "CP 4,000 and up" : n === 0 ? "CP under 500" : `CP ${number.format(n)} to ${number.format(n + 499)}`; } },
   { key: "iv", label: "IV", needs: () => has("iv"), cmp: (a, b) => ivSum(a) - ivSum(b) || a.iv[0] - b.iv[0], value: (p) => `${ivPct(p)}%`, sign: (p) => `${ivPct(p)}% IV`,
     band: (p) => { const n = Math.floor((ivSum(p) * 10) / 45); return n >= 10 ? "100% IV" : `${n * 10} to ${n * 10 + 9}% IV`; } },
-  { key: "dex", label: "Dex", cmp: (a, b) => a.d - b.d || (a.f || 0) - (b.f || 0) || b.cp - a.cp, band: (p) => REGIONS.findLast((r) => p.d >= r[0])[1], sign: (p) => `#${p.d} ${speciesName(p)}` },
-  { key: "name", label: "Name", cmp: (a, b) => (speciesName(a) < speciesName(b) ? -1 : speciesName(a) > speciesName(b) ? 1 : b.cp - a.cp), band: (p) => speciesName(p)[0].toUpperCase(), sign: speciesName },
+  { key: "dex", label: "Dex", up: true, cmp: (a, b) => a.d - b.d || (a.f || 0) - (b.f || 0) || b.cp - a.cp, band: (p) => REGIONS.findLast((r) => p.d >= r[0])[1], sign: (p) => `#${p.d} ${speciesName(p)}` },
+  // Names that start with a number or a symbol together, before A.
+  { key: "name", label: "Name", named: true, up: true, order: ["Z to A", "A to Z"], sign: nameOf, band: (p) => (letter(p) ? [...nameOf(p)][0].toUpperCase() : "0-9 and symbols"),
+    cmp: (a, b) => { const x = nameOf(a).toLowerCase(), y = nameOf(b).toLowerCase(); return letter(a) - letter(b) || (x < y ? -1 : x > y ? 1 : b.cp - a.cp); } },
   { key: "level", label: "Level", cmp: (a, b) => a.lv - b.lv || a.cp - b.cp, value: (p) => `Lv ${level(p.lv)}`, sign: (p) => `Level ${level(p.lv)}`,
     band: (p) => { const i = Math.floor(p.lv / 5); return i >= 10 ? "Level 50 and up" : `Level ${i === 0 ? 1 : i * 5} to ${i * 5 + 4}.5`; } },
-  { key: "showcase", label: "Showcase score", short: "Showcase", needs: () => has("size"), cmp: (a, b) => (a.sc ?? -1) - (b.sc ?? -1) || a.cp - b.cp, value: (p) => (p.sc !== undefined ? `${p.sc} pts` : "No score"),
+  { key: "showcase", label: "Showcase score", short: "Showcase", needs: () => has("size"), cmp: (a, b) => (a.sc ?? -1) - (b.sc ?? -1) || a.cp - b.cp, value: (p) => (p.sc !== undefined ? `${p.sc} pts` : "No score"), long: (p) => (p.sc !== undefined ? `${p.sc} pts` : "No score"),
     band: (p) => { if (p.sc === undefined) return "No score"; const n = Math.max(0, Math.floor(p.sc / 100)) * 100; return `${n} to ${n + 99} points`; } },
 ];
+SORTS.push(league("little", "Little Cup", 500), league("great", "Great League", 1500), league("ultra", "Ultra League", 2500), league("master", "Master League", null));
+const MENU = [["recent", "name", "dex", "cp", "iv", "level"], ["little", "great", "ultra", "master"], ["showcase"]];
 const sortNow = () => SORTS.find((s) => s.key === state.sort);
+const orderText = () => (sortNow().pvp ? ["best rank first", "worst rank first"] : sortNow().order || ["high to low", "low to high"])[state.desc ? 0 : 1];
 
 const FILTERS = [
   ...MARKS.map((m) => ({ ...m, mark: m })),
@@ -137,6 +157,7 @@ async function start() {
   const sorts = SORTS.filter((s) => !s.needs || s.needs());
   state.sort = sorts.some((s) => s.key === load("sort")) ? load("sort") : sorts[0].key;
   state.desc = load("desc") !== "0";
+  state.evolutions = load("evolutions") !== "0";
   // The map only when the owner shared where things were caught.
   const views = VIEWS.filter((v) => v.key !== "map" || (has("loc") && data.places?.length));
   const before = { grid: "large" }[load("view")] || load("view");
@@ -146,10 +167,8 @@ async function start() {
   list = new LongList($("scroller"), follow);
   $("scroller").append(list.box);
   setupSearch(); setupTiles($("scroller")); setupRail(); setupPanel(); setupPicking();
-  $("sort").addEventListener("click", () => menu($("sort"), [
-    ...sorts.map((s) => ({ label: s.label, on: s.key === state.sort, act: () => { state.sort = s.key; store("sort", s.key); refresh(); } })), null,
-    { label: state.desc ? "Switch to low to high" : "Switch to high to low", act: () => { state.desc = !state.desc; store("desc", state.desc ? "1" : "0"); refresh(); } },
-  ]));
+  $("sort").addEventListener("click", () => sortMenu(sorts));
+  $("order").addEventListener("click", () => { state.desc = !state.desc; store("desc", state.desc ? "1" : "0"); refresh(); });
   $("more").addEventListener("click", () => {
     const dark = document.documentElement.dataset.theme === "dark";
     menu($("more"), [
@@ -207,18 +226,62 @@ function chips() {
 
 function refresh() {
   const sort = sortNow();
+  chips();
+  $("sort").textContent = sort.short || sort.label;
+  $("sort").setAttribute("aria-label", `Sort by ${sort.label}`);
+  $("order").replaceChildren(icon(state.desc ? "M12 3V21M5 14L12 21L19 14" : "M12 21V3M5 10L12 3L19 10", 14, { width: 4.5 }));
+  $("order").setAttribute("aria-label", `Order: ${orderText()}`);
+  if (sort.pvp) {
+    const wanted = ranks(sort);
+    // What's showing stays until the ranks are there.
+    if (!wanted.list) { say("Working out ranks…"); return; }
+    state.ranks = wanted.list;
+  }
+  state.sorted = sort;
   let fits;
   try { fits = matcher(state.query, state.ctx); } catch { fits = () => false; }
   const filters = [...state.filters].map(filterOf), { cp, iv, types } = state;
   const found = state.data.p.filter((p) => filters.every((f) => f.test(p)) && (!cp || (p.cp >= cp[0] && p.cp <= cp[1])) && (!iv || (ivPct(p) >= iv[0] && ivPct(p) <= iv[1])) &&
     (!types.size || (p.t || []).some((t) => types.has(t))) && fits(p));
-  state.shown = found.sort(state.desc ? (a, b) => sort.cmp(b, a) : sort.cmp);
-  chips();
+  if (sort.pvp) {
+    // The ones that can't take part come last either way round.
+    const rank = (p) => state.ranks[p.i][0], inside = found.filter((p) => state.ranks[p.i]), outside = found.filter((p) => !state.ranks[p.i]);
+    const best = (a, b) => rank(a) - rank(b) || b.cp - a.cp;
+    state.shown = [...inside.sort(state.desc ? best : (a, b) => best(b, a)), ...outside.sort((a, b) => b.cp - a.cp)];
+  } else state.shown = found.sort(state.desc ? (a, b) => sort.cmp(b, a) : sort.cmp);
   const total = state.data.p.length, n = state.shown.length;
-  $("count").textContent = n === total ? `${number.format(total)} Pokémon` : `${number.format(n)} of ${number.format(total)}`;
-  $("sort").replaceChildren(sort.short || sort.label, icon(state.desc ? "M12 3V21M5 14L12 21L19 14" : "M12 21V3M5 10L12 3L19 10", 13, { width: 4.5 }));
-  $("sort").setAttribute("aria-label", `Sort by ${sort.label}, ${state.desc ? "high to low" : "low to high"}`);
+  say(n === total ? `${number.format(total)} Pokémon` : `${number.format(n)} of ${number.format(total)}`);
   layout(false);
+}
+
+/** The count, as big as fits. */
+function say(text) {
+  const c = $("count");
+  c.style.fontSize = "";
+  c.textContent = text;
+  if (c.scrollWidth > c.clientWidth) c.style.fontSize = `${Math.max(11, (parseFloat(getComputedStyle(c).fontSize) * c.clientWidth) / c.scrollWidth - 0.3)}px`;
+  // No room even then: the number alone.
+  if (c.scrollWidth > c.clientWidth) c.textContent = text.replace(/ Pokémon$/, "");
+}
+
+const known = new Map();
+/** Everyone's standing in a league, worked out off the page the first time: { list } by position once it's done. */
+function ranks(sort) {
+  const { evolutions } = state, key = `${sort.key} ${evolutions}`;
+  if (!known.has(key)) {
+    const made = { list: null };
+    known.set(key, made);
+    inWorker({ pvp: { cap: sort.cap, evolutions, mons: state.data.p.map((p) => ({ d: p.d, fl: p.fl, lv: p.lv, iv: p.iv })) } })
+      .then((list) => { made.list = list; if (sortNow() === sort && state.evolutions === evolutions) refresh(); })
+      .catch(() => {
+        known.delete(key);
+        if (sortNow() !== sort) return;
+        state.sort = state.sorted && !state.sorted.pvp ? state.sorted.key : "cp";
+        refresh();
+        popup("Couldn't work out ranks", { notes: ["The game's stats didn't load. Check your connection and try again."] });
+      });
+  }
+  return known.get(key);
 }
 
 // ---- Laying out ----------------------------------------------------------------------------
@@ -237,6 +300,7 @@ async function layout(keep) {
   $("empty").hidden = shown.length > 0;
   $("emptyText").textContent = "No Pokémon match";
   $("clearAll").hidden = !(active() || state.query.trim());
+  if (!state.sorted) return; // still working out the first order
   scroller.hidden = map || !shown.length; $("pane").hidden = !map || !shown.length;
   picksChanged();
   if (map) {
@@ -244,7 +308,7 @@ async function layout(keep) {
     if (shown.length) await showMap();
     return;
   }
-  const columns = (state.columns = columnsFor(view)), sort = sortNow();
+  const columns = (state.columns = columnsFor(view)), sort = state.sorted;
   const sections = [];
   // A handful of results reads better as one block than as a heading per Pokémon.
   if (shown.length <= 30 && sort.key !== "dex") sections.push({ title: "", first: 0, count: shown.length });
@@ -289,11 +353,15 @@ const pressable = (p, cls, value) => el("div", { class: cls + (state.picks.has(p
 function tiles(items, columns, view) {
   const line = el("div", { class: `line ${view}` });
   line.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  const value = sortNow().value;
+  const value = state.sorted.value, room = ($("scroller").clientWidth - 40) / columns - 4;
   for (const p of items) {
     const v = value?.(p), t = pressable(p, "tile " + view, v);
     if (view === "small") {
-      t.append(art(p, 2), el("div", { class: "val" + (ivSum(p) === 45 ? " gold" : "") + ((v?.length ?? 0) > 5 ? " long-val" : ""), text: v ?? String(p.cp) }));
+      const named = state.sorted.named, text = named ? nameOf(p) : v ?? String(p.cp), gold = state.sorted.pvp ? v === "#1" : ivSum(p) === 45;
+      const val = el("div", { class: "val" + (gold ? " gold" : "") + (named ? " name" : text.length > 5 ? " long-val" : ""), text });
+      // As big as fits, up to 13. Estimated, as measuring every tile would slow scrolling.
+      if (named) val.style.fontSize = `${Math.min(13, Math.max(8, (room - (gold ? 11 : 2)) / ([...text].length * 0.6)))}px`;
+      t.append(art(p, 2), val);
     } else {
       t.append(art(p, 8), el("div", { class: "n", text: nameOf(p) }),
         el("div", { class: "val" }, p.b ? img(first("reward/item", String(p.b), "0"), "", p.bn || "") : null, v ?? `CP ${p.cp}`),
@@ -305,9 +373,9 @@ function tiles(items, columns, view) {
 }
 
 function row(p, among) {
-  const v = sortNow().value?.(p), r = pressable(p, "row", v);
+  const long = state.sorted.long?.(p), r = pressable(p, "row", long ?? state.sorted.value?.(p));
   r.among = among;
-  const sub = [sortNow().key === "showcase" ? v : `Level ${level(p.lv)}`, p.n ? speciesName(p) : null, p.fl, p.cl, SIZE[p.sz], p.tr ? "Traded" : null].filter(Boolean).join(", ");
+  const sub = [long ?? `Level ${level(p.lv)}`, p.n ? speciesName(p) : null, p.fl, p.cl, SIZE[p.sz], p.tr ? "Traded" : null].filter(Boolean).join(", ");
   r.append(el("i", { class: "tick" }), art(p), el("div", { class: "main" }, el("div", { class: "t" }, el("span", { text: nameOf(p) }), gender(p)), el("div", { class: "s", text: sub })),
     el("div", { class: "marks" }, marksOf(p).map((m) => mark(m))));
   if (p.iv) {
@@ -364,7 +432,7 @@ function setupRail() {
   let off = 0;
   const jump = (y) => {
     const track = rail.clientHeight - 32, f = Math.min(1, Math.max(0, (y - 16) / track));
-    const range = list.height - scroller.clientHeight, sort = sortNow();
+    const range = list.height - scroller.clientHeight, sort = state.sorted;
     scroller.scrollTop = f * range;
     moveMarker(f);
     // What the sign names is beside the finger, not at the top of the page.
@@ -497,6 +565,12 @@ async function copyList() {
 // ---- Menus and panels ----------------------------------------------------------------------
 
 function menu(from, items) {
+  const box = el("div", { class: "menu", role: "menu" }, items.map((i) => (i ? el("button", { type: "button", role: i.on === undefined ? "menuitem" : "menuitemradio", "aria-checked": i.on === undefined ? null : String(i.on), text: i.label, onclick: () => { box.close(); i.act(); } }) : el("hr"))));
+  float(from, box);
+}
+
+/** Puts [box] beside [from] until something else is pressed. */
+function float(from, box) {
   document.querySelector(".menu")?.close();
   const close = () => { box.remove(); removeEventListener("pointerdown", outside, true); removeEventListener("keydown", key, true); };
   const outside = (e) => { if (!box.contains(e.target)) { close(); if (from.contains(e.target)) from.addEventListener("click", (c) => c.stopImmediatePropagation(), { capture: true, once: true }); } };
@@ -505,14 +579,33 @@ function menu(from, items) {
     const all = [...box.querySelectorAll("button")], step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step) { e.preventDefault(); all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus(); }
   };
-  const box = el("div", { class: "menu", role: "menu" }, items.map((i) => (i ? el("button", { type: "button", role: i.on === undefined ? "menuitem" : "menuitemradio", "aria-checked": i.on === undefined ? null : String(i.on), text: i.label, onclick: () => { close(); i.act(); } }) : el("hr"))));
   box.close = close;
   document.body.append(box);
   const r = from.getBoundingClientRect();
-  box.style.top = `${Math.min(r.bottom + 4, innerHeight - box.offsetHeight - 8)}px`;
+  box.style.top = `${Math.max(8, Math.min(r.bottom + 6, innerHeight - box.offsetHeight - 8))}px`;
   box.style.left = `${Math.max(8, Math.min(r.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
   addEventListener("pointerdown", outside, true); addEventListener("keydown", key, true);
-  box.querySelector("button").focus({ preventScroll: true });
+  (box.querySelector("[aria-checked=true]") || box.querySelector("button")).focus({ preventScroll: true });
+}
+
+function sortMenu(sorts) {
+  const box = el("div", { class: "menu sorts", role: "dialog", "aria-label": "Sort by" });
+  // A new sort starts the way round you'd expect; the arrow turns it.
+  const pick = (s) => { box.close(); if (s.key === state.sort) return; state.sort = s.key; state.desc = !s.up; store("sort", s.key); store("desc", state.desc ? "1" : "0"); refresh(); };
+  const tiles = (keys) => el("div", { class: "pick", role: "radiogroup" }, keys.map((k) => sorts.find((s) => s.key === k)).filter(Boolean).map((s) =>
+    el("button", { type: "button", role: "radio", "aria-checked": String(s.key === state.sort), onclick: () => pick(s) }, el("b", { text: s.label }), s.detail ? el("span", { text: s.detail }) : null)));
+  const [basic, pvp, more] = MENU.map(tiles);
+  box.append(el("h3", { text: "Sort by" }), basic);
+  if (pvp.childElementCount) {
+    const evolutions = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(state.evolutions), onclick: () => {
+      state.evolutions = !state.evolutions; store("evolutions", state.evolutions ? "1" : "0"); evolutions.setAttribute("aria-checked", String(state.evolutions));
+      if (sortNow().pvp) refresh();
+    } }, el("span", { text: "Include evolutions" }), el("i"));
+    pvp.classList.add("two-up");
+    box.append(el("h3", { text: "PvP IV rank" }), pvp, evolutions);
+  }
+  if (more.childElementCount) { more.classList.add("one-up"); box.append(el("h3", { text: "More" }), more); }
+  float($("sort"), box);
 }
 
 let lastFocus = null;
@@ -674,7 +767,7 @@ const reading = (title, cls, ...content) => { state.detail = null; openPanel("de
 function help() {
   const rows = [
     ["Combine", "& means and, a comma means or, ! means not: shiny&!traded, 4*,3*&legendary"], ["Ranges", "cp2500-, cp-1500, hp100-200, year2024, age-30, count10-"],
-    ["Decimals", "level40-, height1.5-, weight-10"], ["IVs", "0* to 4* for appraisal stars; 0 to 4 before attack, defense or hp (0, 1-5, 6-10, 11-14, 15)"],
+    ["Decimals", "level40-, height1.5-, weight-10"], ["IV %", "iv95-100, iv90-, iv-10, iv96. Only here and in the app, not in the game"], ["IVs", "0* to 4* for appraisal stars; 0 to 4 before attack, defense or hp (0, 1-5, 6-10, 11-14, 15)"],
     ["Names", "Start of a name or nickname; +eevee finds the whole family; 1-151 finds dex numbers"], ["Moves", "@fire, @thunder, @special; @1, @2 and @3 for fast, charged and second charged"],
     ["Types", "fire, water; <fire is weak to fire; >water has a move strong against water"],
     ["Kind", "shiny, lucky, shadow, purified, favorite, costume, legendary, mythical, ultrabeast, male, female, xxs, xs, xl, xxl, dynamax, gigantamax"],
@@ -685,7 +778,7 @@ function help() {
 function about() {
   reading("About this page", "sources", el("p", { text: "Shared from Pogo Scanner. It shows what the owner chose to share, as it was on the day they shared it." }),
     el("p", {}, el("a", { href: "../", text: "What is Pogo Scanner?" })),
-    el("p", { text: "Pokémon pictures come from the UICONS community icon set." }), el("p", { text: "Not affiliated with Niantic, Scopely, Nintendo or The Pokémon Company." }));
+    el("p", { text: "Pokémon pictures come from the UICONS community icon set. PvP ranks are worked out on this page, with stats from PvPoke." }), el("p", { text: "Not affiliated with Niantic, Scopely, Nintendo or The Pokémon Company." }));
 }
 function sources() {
   reading("Map sources", "sources", el("p", {}, "Roads, water and names: © ", el("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener", text: "OpenStreetMap contributors" }), ", © OpenMapTiles, served by OpenFreeMap."),
