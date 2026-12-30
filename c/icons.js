@@ -30,12 +30,13 @@ export function first(folder, ...names) {
   const hit = files && names.find((n) => files._set.has(n));
   return hit === null || hit === undefined ? null : `${CDN}/${folder}/${hit}.${files._ext}`;
 }
+/** [p]: a Pokémon as it's shared, where `b` is the ball it was caught in. `max` is only for Gigantamax pictures. */
 export function pokemonIcon(p) {
   const files = iconSet("pokemon");
   if (!files) return `${CDN}/pokemon/${p.d}.webp`;
   const opt = (pre, v) => (v > 0 ? [pre + v, ""] : [""]);
   // Gigantamax and Mega pictures only come first in the name; without one it's the plain Pokémon.
-  for (const b of opt("_b", p.b)) for (const e of opt("_e", p.e)) for (const f of opt("_f", p.f)) for (const c of opt("_c", p.c)) for (const g of opt("_g", p.g)) for (const a of opt("_a", p.a)) for (const s of p.s ? ["_s", ""] : [""]) {
+  for (const b of opt("_b", p.max)) for (const e of opt("_e", p.e)) for (const f of opt("_f", p.f)) for (const c of opt("_c", p.c)) for (const g of opt("_g", p.g)) for (const a of opt("_a", p.a)) for (const s of p.s ? ["_s", ""] : [""]) {
     const name = `${p.d}${b}${e}${f}${c}${g}${a}${s}`;
     if (files._set.has(name)) return `${CDN}/pokemon/${name}.${files._ext}`;
   }

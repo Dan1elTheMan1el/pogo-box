@@ -32,6 +32,12 @@ h1, h2, h3, p { margin: 0; }
 
 /* The brown bar */
 .bar { flex: none; background: var(--bar); color: #FFF; padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); display: grid; gap: 9px; }
+.site { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 2px; }
+.site a { display: flex; align-items: center; gap: 10px; min-height: 40px; color: inherit; font-weight: 700; text-underline-offset: .18em; }
+.site .home { font-size: 18px; font-weight: 900; text-decoration: none; }
+.site img { width: 30px; height: 30px; }
+/* A phone on its side has no room to spare. */
+@media (max-height: 480px) { .site { display: none; } }
 .name { min-width: 0; padding: 0 2px; }
 .name h1 { font-size: 22px; line-height: 27px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name p { font-size: 14px; line-height: 18px; font-weight: 600; }

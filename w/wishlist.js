@@ -12,7 +12,7 @@ function card(w, dex) {
   const tags = [w.s ? el("span", { class: "tag" }, mark("shiny"), "Shiny") : null, kind ? el("span", { class: "tag strong" }, kind[1] ? mark(kind[1]) : null, kind[0]) : null].filter(Boolean);
   return el("li", {},
     el("div", { class: "pic", "aria-hidden": "true" }, w.b ? img(first("background", String(w.b)), "back") : null,
-      w.k === BACKGROUND ? null : sticker({ d: w.d, f: w.f, c: w.c, e: w.e, s: w.s, a: w.k === 5 ? 1 : w.k === 6 ? 2 : 0, b: w.k === 9 ? 2 : 0 })),
+      w.k === BACKGROUND ? null : sticker({ d: w.d, f: w.f, c: w.c, e: w.e, s: w.s, a: w.k === 5 ? 1 : w.k === 6 ? 2 : 0, max: w.k === 9 ? 2 : 0 })),
     el("h2", { text: name }), sub ? el("p", { class: "sub", text: sub }) : null, tags.length ? el("div", { class: "tags" }, tags) : null, w.note ? el("p", { class: "note", text: w.note }) : null);
 }
 
