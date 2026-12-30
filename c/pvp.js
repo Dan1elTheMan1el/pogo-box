@@ -1,7 +1,7 @@
 // PvP IV ranks, worked out here from what was shared: the app's PvpField and PvpStandings (core/Pvp.kt) and its choice
 // of forms (GameDataRepository.pvpTargets). Rank 1 to 4,096 by stat product at the highest level that fits the cap.
 
-const GAME_DATA = "https://raw.githubusercontent.com/Dan1elTheMan1el/pogo-scanner/data/gamemaster.json";
+const GAME_DATA = "https://raw.githubusercontent.com/Dan1elTheMan1el/pogo-box/data/gamemaster.json";
 const MAX_LEVEL = 50;
 const REGIONAL = new Set(["Alolan", "Galarian", "Hisuian", "Paldean"]);
 

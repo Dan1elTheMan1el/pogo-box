@@ -4,7 +4,7 @@ import { $, el } from "../c/dom.js";
 import { API, first, img, loadIcons, sticker } from "../c/icons.js";
 import { BACKGROUND, KINDS, describe, open, read } from "./list.js";
 
-const POKEDEX = "https://raw.githubusercontent.com/Dan1elTheMan1el/pogo-scanner/data/pokedex.json";
+const POKEDEX = "https://raw.githubusercontent.com/Dan1elTheMan1el/pogo-box/data/pokedex.json";
 const mark = (name) => el("img", { src: `../c/marks/${name}.svg`, alt: "" });
 
 function card(w, dex) {
