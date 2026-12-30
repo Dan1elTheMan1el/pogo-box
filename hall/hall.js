@@ -23,17 +23,17 @@ function card(c) {
   const [first, ...rest] = [`${number.format(c.n)} Pokémon`, c.s ? `${number.format(c.s)} shiny` : null, c.w ? `${number.format(c.w)} hundo${c.w === 1 ? "" : "s"}` : null].filter(Boolean);
   return el("li", {}, el("a", { href: `../c/?id=${encodeURIComponent(c.id)}` },
     el("div", { class: "shelf", "aria-hidden": "true" }, c.p.map(([d, f, co, g, a, s]) => sticker({ d, f, c: co, g, a, s }))),
-    el("div", { class: "info" }, el("h2", { text: c.t || "Pokémon collection" }), el("p", { text: [first, ...rest].join(", ") }), el("p", { text: `Updated ${when(c.u)}` }))));
+    el("div", { class: "info" }, el("h2", { text: c.t || "Pokémon collection" }), c.by ? el("p", { class: "by", text: `By ${c.by}` }) : "", el("p", { text: [first, ...rest].join(", ") }), el("p", { text: `Updated ${when(c.u)}` }))));
 }
 
 function show() {
   const q = $("q").value.trim().toLowerCase();
-  const found = all.filter((c) => c.t.toLowerCase().includes(q)).sort(SORTS[sort][1]);
+  const found = all.filter((c) => `${c.t} ${c.by || ""}`.toLowerCase().includes(q)).sort(SORTS[sort][1]);
   $("count").textContent = q ? `${number.format(found.length)} of ${number.format(all.length)} collections` : `${number.format(all.length)} collection${all.length === 1 ? "" : "s"}`;
   $("list").replaceChildren(...found.slice(0, showing).map(card));
   $("more").hidden = found.length <= showing;
   [...$("sorts").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === sort)));
-  message(found.length ? null : ["No titles match", "Try fewer letters."]);
+  message(found.length ? null : ["Nothing matches", "Try fewer letters."]);
 }
 
 function message(text, action) {
@@ -54,7 +54,7 @@ async function start() {
     return message(["Couldn’t load the hall", "Check your connection and try again."], ["Try again", start]);
   }
   await icons;
-  if (!all.length) { $("count").hidden = true; return message(["Nobody’s here yet", "Share your collection from the app, turn on “Share to collection hall”, and yours will be the first."]); }
+  if (!all.length) { $("count").hidden = true; return message(["Nobody’s here yet", "Share your collection from the app, turn on “Public”, and yours will be the first."]); }
   $("find").hidden = false;
   show();
 }

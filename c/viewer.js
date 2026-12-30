@@ -151,7 +151,7 @@ async function start() {
 
   document.title = data.title;
   $("title").textContent = data.title;
-  $("subtitle").textContent = `Shared ${date(data.updated)}`;
+  $("subtitle").textContent = `Shared ${typeof data.by === "string" && data.by ? `by ${data.by}, ` : ""}${date(data.updated)}`;
 
   const sorts = SORTS.filter((s) => !s.needs || s.needs());
   state.sort = sorts.some((s) => s.key === load("sort")) ? load("sort") : sorts[0].key;
