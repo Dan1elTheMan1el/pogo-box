@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { pokedex } from "../scripts/pokedex.mjs";
 import { KNOWN, match, readHub } from "../scripts/backgrounds.mjs";
-import { releases } from "../scripts/releases.mjs";
 
 const p = (dex, speciesId, speciesName, more = {}) => ({ dex, speciesId, speciesName, released: true, ...more });
 const f = (form, name, proto, isCostume) => ({ form, name, proto, isCostume });
@@ -59,17 +58,7 @@ test("every known background has a name and Pokémon, each page is used once", (
   assert.equal(new Set(Object.values(KNOWN.hub)).size, Object.keys(KNOWN.hub).length);
 });
 
-test("what's out by date, from any source", () => {
-  const row = (when, who) => `|-\n| ${when}\n| ${who}\n| note\n`;
-  const wiki = {
-    species: `==List of Pokémon by date==\n{|\n${row("Jul 6, 2016", "{{MSP/GO|0006|Charizard}}")}${row("Jan 19, 2027", "{{MSP/GO|0493|Arceus}}<!--{{MS|0201|Unown}}-->")}|}\n===Unreleased Pokémon===\n{{MSP/GO|0001|X}}`,
-    dynamax: `{|\n${row("Sep 10, 2024", "{{MSP/GO|0006|Charizard}}")}${row("Jan 11, 2027", "{{MSP/GO|0201|Unown}}")}|}`,
-    shadow: "==List of Shadow Pokémon==\n{{lop/shadow/GO|0027|Sandshrew|1|2|3|July 22, 2019|candy=X}}<!--\n-->{{lop/shadow/GO|0201|Unown|1|2|3|}}\n==Unobtainable Shadow Pokémon==",
-  };
-  assert.deepEqual([...releases(wiki).species.keys()], ["0006", "0493"]);
-  const on = (day) => pokedex({ ...source, events: [], wiki, now: Date.parse(day) });
-  assert.equal(of(on("2027-01-18"), 493), undefined); assert.ok(of(on("2027-01-19"), 493)); assert.equal(of(on("2027-01-10"), 201).x, undefined); assert.equal(of(on("2027-01-12"), 201).x, 1);
-  assert.equal(of(on("2027-01-10"), 27).s, 1); assert.equal(of(on("2027-01-10"), 201).s, undefined);
+test("what's out, from any source", () => {
   // DialgaDex knows ones that can't battle, and forms that aren't out. All "no" for one that is out only means it's behind.
   const dialga = [{ id: 493, form: "Normal", released: true }, { id: 27, form: "Normal", released: true }, { id: 27, form: "Alola", released: false }, { id: 201, form: "S", released: false }];
   const d = pokedex({ ...source, events: [], dialga });

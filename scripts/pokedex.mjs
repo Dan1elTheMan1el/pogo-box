@@ -2,14 +2,13 @@
 // come with which background. No one source has everything, so what counts as out is what any of them says is:
 //  - PvPoke: species that can battle, Megas and Shadows.
 //  - DialgaDex's data: every species and form, also those that can't battle.
-//  - Bulbapedia's dated lists (releases.mjs): species, Dynamax and Shadow Pokémon.
 //  - ScrapedDuck's events: Dynamax and Gigantamax Pokémon as their Max Battles start.
 //  - WatWowMap's Masterfile and pictures: the numbers and codes of forms and costumes. One counts once it has a picture.
 //  - poke-hub.fr and backgrounds.json: Pokémon by background. costumes.mjs: what costumes are called.
+// All of it was checked against Bulbapedia's dated lists on Dec 29, 2026, by hand: it refuses requests from GitHub.
 
 import { NEVER_OUT, eventLabel, wornLabel } from "./costumes.mjs";
 import { KNOWN, match, resolver } from "./backgrounds.mjs";
-import { releases } from "./releases.mjs";
 
 // Out by Dec 29, 2026, for when a source is down. A number, or [number, region] where only that form is.
 const DYNAMAX = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, [27, "Alolan"], [28, "Alolan"], 58, 59, 63, 64, 65, 66, 67, 68, 92, 93, 94, 98, 99,
@@ -20,6 +19,8 @@ const DYNAMAX = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, [27, "Alolan"], 
   851, 856, 857, 858, 870, 884, 891, 892, 895];
 const GIGANTAMAX = [3, 6, 9, 12, 25, 52, 68, 94, 99, 131, 143, 569, 812, 815, 818, 849, 861, 884];
 const RELEASED = [132, 292, 665, 789, 790], SHADOW = [755];
+/** Announced, by day. */
+const SPECIES_ON = { 746: "2027-01-19", 772: "2027-02-19", 773: "2027-02-19" }, DYNAMAX_ON = { 79: "2027-01-11", 80: "2027-01-11", 199: "2027-01-11", 747: "2027-01-18", 748: "2027-01-18" };
 /** In an earlier copy by mistake: Lapras only comes as Gigantamax. */
 const NOT_DYNAMAX = new Set([131]);
 /** Has a picture, but its day hasn't come. */
@@ -62,14 +63,13 @@ function backgroundLabel(proto) {
   return [...words, ...tokens.filter(year)].join(" ") || proto;
 }
 
-export function pokedex({ pvpoke, master, pictures, events, before, dialga = [], wiki = {}, hub = null, now = Date.now() }) {
-  const dates = releases(wiki);
-  /** Numbers in one of Bulbapedia's lists whose day has come. */
-  const since = (list) => new Set([...list].filter(([, at]) => at <= now).map(([n]) => parseInt(n)));
+export function pokedex({ pvpoke, master, pictures, events, before, dialga = [], hub = null, now = Date.now() }) {
+  /** Numbers whose day has come. */
+  const since = (list) => Object.keys(list).filter((n) => Date.parse(list[n]) <= now).map(Number);
   // DialgaDex by species: form code -> out or not. All of them "not" for one that's out elsewhere means it's behind.
   const others = new Map();
   for (const x of dialga) others.set(x.id, [...(others.get(x.id) ?? []), [x.form.toUpperCase().replace(/ /g, "_"), x.released !== false]]);
-  const isOut = new Set([...RELEASED, ...since(dates.species), ...[...others].filter(([, f]) => f.some((x) => x[1])).map(([d]) => d), ...(before?.species ?? []).map((s) => s.d)]);
+  const isOut = new Set([...RELEASED, ...since(SPECIES_ON), ...[...others].filter(([, f]) => f.some((x) => x[1])).map(([d]) => d), ...(before?.species ?? []).map((s) => s.d)]);
   /** Known elsewhere, and only as not out yet. */
   const held = (dex, proto) => { const f = others.get(dex) ?? []; return f.some((x) => x[1]) && f.some(([code, o]) => !o && proto.endsWith("_" + code)); };
   const pics = new Set(pictures.pokemon.map((p) => p.replace(/\.\w+$/, "")));
@@ -93,13 +93,13 @@ export function pokedex({ pvpoke, master, pictures, events, before, dialga = [],
       const queue = [...(p.family?.evolutions ?? [])];
       while (queue.length) { const e = byId.get(queue.shift()); if (e && out(e)) { add(e.dex, region(e)); queue.push(...(e.family?.evolutions ?? [])); } }
     }
-    for (const d of kind === "Dynamax" ? since(dates.dynamax) : []) add(d, null);
+    for (const d of kind === "Dynamax" ? since(DYNAMAX_ON) : []) add(d, null);
     for (const s of before?.species ?? []) if (s[old] && !(kind === "Dynamax" && NOT_DYNAMAX.has(s.d))) add(s.d, s[old] === 1 ? null : s.f?.find((f) => f[0] === s[old])?.[1] ?? null);
     return found;
   };
   const dynamax = max("Dynamax", DYNAMAX, "x"), gigantamax = max("Gigantamax", GIGANTAMAX, "g");
 
-  const shadowsOut = new Set([...SHADOW, ...since(dates.shadow)]);
+  const shadowsOut = new Set(SHADOW);
   /** Costume numbers seen on each species, and the forms they were on. */
   const wornBy = new Map();
   for (const p of pics) {

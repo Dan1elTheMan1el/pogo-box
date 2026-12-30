@@ -2,14 +2,13 @@
 // changed to the "data" branch, which the app reads through raw.githubusercontent.com. Sources:
 //  - PvPoke's gamemaster (MIT): base stats, types, forms, evolutions, moves.
 //  - ScrapedDuck, scraped from LeekDuck.com: current raids, research and Rocket lineups.
-//  - WatWowMap's Masterfile and picture index, DialgaDex's data, Bulbapedia and poke-hub.fr: what there is to collect,
-//    for the Pokédex (pokedex.mjs). The last two are read once a day.
+//  - WatWowMap's Masterfile and picture index, DialgaDex's data and poke-hub.fr: what there is to collect, for the
+//    Pokédex (pokedex.mjs). The last one is read once a day.
 // Usage: node scripts/build-data.mjs <outDir>
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pokedex } from "./pokedex.mjs";
 import { readHub } from "./backgrounds.mjs";
-import { PAGES, pageUrl } from "./releases.mjs";
 
 const OUT = process.argv[2] ?? "out";
 const PVPOKE = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json";
@@ -99,11 +98,9 @@ const FILES = {
     // The copy published before keeps Max Pokémon whose event is over.
     const before = await readFile(`${OUT}/pokedex.json`, "utf8").then(JSON.parse).catch(() => null);
     const today = new Date().toISOString().slice(0, 10), daily = before?.read !== today;
-    const wiki = {};
-    if (daily) for (const [k, page] of Object.entries(PAGES)) wiki[k] = await extra(page, get(pageUrl(page)).then((d) => d.parse.wikitext));
     const hub = daily ? await extra("poke-hub.fr", get(HUB, "text").then(readHub)) : null;
     const dialga = await extra("DialgaDex", get(DIALGA));
-    return { ...pokedex({ pvpoke: await pvpoke, master, pictures, events, before, dialga, wiki, hub }), read: hub && wiki.species ? today : before?.read };
+    return { ...pokedex({ pvpoke: await pvpoke, master, pictures, events, before, dialga, hub }), read: hub ? today : before?.read };
   }, (d) => d.species.length > 900 && d.species.filter((s) => s.f).length > 80 && d.species.filter((s) => s.c).length > 50 && d.backgrounds.length > 250 && d.sets.length > 60],
 };
 
