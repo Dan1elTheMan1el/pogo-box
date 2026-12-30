@@ -39,7 +39,7 @@ h1, h2, h3, p { margin: 0; }
 /* A phone on its side has no room to spare. */
 @media (max-height: 480px) { .site { display: none; } }
 .name { min-width: 0; padding: 0 2px; }
-.name h1 { font-size: 22px; line-height: 27px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name h1 { font-size: 22px; line-height: 27px; font-weight: 900; overflow-wrap: anywhere; text-wrap: pretty; }
 .name p { font-size: 14px; line-height: 18px; font-weight: 600; }
 .name p:empty { display: none; }
 .find { display: flex; align-items: center; min-width: 0; }
