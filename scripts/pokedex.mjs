@@ -1,17 +1,29 @@
-// What the app's Pokédex lists: which forms, costumes, Megas, Shadows and Max Pokémon there are. Built from
-//  - PvPoke: which species, Megas and Shadows are out.
-//  - WatWowMap's Masterfile: every form and costume, their numbers and names, and what can be traded.
-//  - WatWowMap's pictures: a form or costume counts once it has its own.
-//  - ScrapedDuck's events: Dynamax and Gigantamax Pokémon as their Max Battles start, on top of the lists below.
+// What the app's Pokédex lists: which forms, costumes, Megas, Shadows and Max Pokémon there are, and which Pokémon
+// come with which background. No one source has everything, so what counts as out is what any of them says is:
+//  - PvPoke: species that can battle, Megas and Shadows.
+//  - DialgaDex's data: every species and form, also those that can't battle.
+//  - Bulbapedia's dated lists (releases.mjs): species, Dynamax and Shadow Pokémon.
+//  - ScrapedDuck's events: Dynamax and Gigantamax Pokémon as their Max Battles start.
+//  - WatWowMap's Masterfile and pictures: the numbers and codes of forms and costumes. One counts once it has a picture.
+//  - poke-hub.fr and backgrounds.json: Pokémon by background. costumes.mjs: what costumes are called.
 
-// Out by Dec 28, 2026. A number, or [number, region] where only that form is.
-const DYNAMAX = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, [27, "Alolan"], [28, "Alolan"], 58, 59, 63, 64, 65, 66, 67, 68, 92, 93, 94, 98, 99,
-  106, 107, 111, 112, 113, 125, 129, 130, 131, 133, 134, 135, 136, 138, 139, 140, 141, 144, 145, 146, 163, 164, 196, 197, 213, 215, 237, 242,
-  243, 244, 245, 249, 250, 280, 281, 282, 302, 320, 321, 328, 329, 330, 349, 350, 363, 364, 365, 374, 375, 376, 377, 378, 379, 380, 381, 461,
-  464, 466, 470, 471, 475, 480, 481, 482, 483, 484, 519, 520, 521, 524, 525, 526, 527, 528, 529, 530, 554, 555, 568, 569, 615, 633, 634, 635,
-  686, 687, 700, 761, 762, 763, 766, 780, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 831, 832, 849, 850,
+import { NEVER_OUT, eventLabel, wornLabel } from "./costumes.mjs";
+import { KNOWN, match, resolver } from "./backgrounds.mjs";
+import { releases } from "./releases.mjs";
+
+// Out by Dec 29, 2026, for when a source is down. A number, or [number, region] where only that form is.
+const DYNAMAX = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, [27, "Alolan"], [28, "Alolan"], 58, 59, 63, 64, 65, 66, 67, 68, 92, 93, 94, 98, 99,
+  106, 107, 111, 112, 113, 125, 126, 129, 130, 133, 134, 135, 136, 138, 139, 140, 141, 144, 145, 146, 163, 164, 196, 197, 213, 215, 237, 242,
+  243, 244, 245, 249, 250, 280, 281, 282, 302, 320, 321, 328, 329, 330, 349, 350, 363, 364, 365, 374, 375, 376, 377, 378, 379, 380, 381, 415, 416, 461,
+  464, 466, 467, 470, 471, 475, 480, 481, 482, 483, 484, 519, 520, 521, 524, 525, 526, 527, 528, 529, 530, 546, 547, 554, 555, 568, 569, 615, 633, 634, 635,
+  677, 678, 686, 687, 700, 761, 762, 763, 766, 780, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 831, 832, 849, 850,
   851, 856, 857, 858, 870, 884, 891, 892, 895];
-const GIGANTAMAX = [3, 6, 9, 12, 25, 52, 68, 94, 99, 131, 143, 569, 812, 815, 818, 849, 861];
+const GIGANTAMAX = [3, 6, 9, 12, 25, 52, 68, 94, 99, 131, 143, 569, 812, 815, 818, 849, 861, 884];
+const RELEASED = [132, 292, 665, 789, 790], SHADOW = [755];
+/** In an earlier copy by mistake: Lapras only comes as Gigantamax. */
+const NOT_DYNAMAX = new Set([131]);
+/** Has a picture, but its day hasn't come. */
+const LATER = { PIKACHU_ANNIVERSARY_2026_THAILAND_01: "2027-02-13", MINIOR_ORANGE: "2027-05-03", MINIOR_INDIGO: "2027-05-03", MINIOR_VIOLET: "2027-05-03" };
 
 /** Forms a Pokémon only takes on in battle, duplicates, and ones that aren't out: not something to collect. */
 const SKIP = /_ZEN$|_BLADE$|^XERNEAS_|_METEOR(_|$)|_BUSTED$|_GULPING$|_GORGING$|_HANGRY$|_ETERNAMAX$|_SCHOOL$|^ZYGARDE_COMPLETE_/;
@@ -26,10 +38,6 @@ function label(name, species) {
   const s = (REGIONS[name] ?? name).replace(/ (Forme|Form|Style|Pattern|Mode|Core|Variety|Standard)$/, "").replace(species, "").trim();
   return s === "S" ? "Apex" : s || name;
 }
-
-const WORDS = [[/ Noevolve\b/, ""], [/\bGofest\b/, "GO Fest"], [/\bGotour\b/, "GO Tour"], [/\bWildarea\b/, "Wild Area"], [/\bTcg\b/, "TCG"], [/\bWcs\b/, "Worlds"],
-  [/\bTshirt\b/, "T-shirt"], [/\bAnniv\b/, "Anniversary"], [/^Copy 2019$/, "Clone"], [/ 0(\d)$/, " $1"], [/ 1$/, ""]];
-const costumeLabel = (name) => (name === "A" ? "Armored" : WORDS.reduce((s, [a, b]) => s.replace(a, b), name));
 
 /** Everything in Max Battles that has started, as [kind, "Alolan Sandshrew"]. */
 function maxBattles(events, now) {
@@ -54,7 +62,16 @@ function backgroundLabel(proto) {
   return [...words, ...tokens.filter(year)].join(" ") || proto;
 }
 
-export function pokedex({ pvpoke, master, pictures, events, before, now = Date.now() }) {
+export function pokedex({ pvpoke, master, pictures, events, before, dialga = [], wiki = {}, hub = null, now = Date.now() }) {
+  const dates = releases(wiki);
+  /** Numbers in one of Bulbapedia's lists whose day has come. */
+  const since = (list) => new Set([...list].filter(([, at]) => at <= now).map(([n]) => parseInt(n)));
+  // DialgaDex by species: form code -> out or not. All of them "not" for one that's out elsewhere means it's behind.
+  const others = new Map();
+  for (const x of dialga) others.set(x.id, [...(others.get(x.id) ?? []), [x.form.toUpperCase().replace(/ /g, "_"), x.released !== false]]);
+  const isOut = new Set([...RELEASED, ...since(dates.species), ...[...others].filter(([, f]) => f.some((x) => x[1])).map(([d]) => d), ...(before?.species ?? []).map((s) => s.d)]);
+  /** Known elsewhere, and only as not out yet. */
+  const held = (dex, proto) => { const f = others.get(dex) ?? []; return f.some((x) => x[1]) && f.some(([code, o]) => !o && proto.endsWith("_" + code)); };
   const pics = new Set(pictures.pokemon.map((p) => p.replace(/\.\w+$/, "")));
   const list = pvpoke.pokemon, out = (p) => p.released !== false, tagged = (p, t) => p.tags?.includes(t);
   const plain = list.filter((p) => !tagged(p, "shadow") && !tagged(p, "mega"));
@@ -76,42 +93,84 @@ export function pokedex({ pvpoke, master, pictures, events, before, now = Date.n
       const queue = [...(p.family?.evolutions ?? [])];
       while (queue.length) { const e = byId.get(queue.shift()); if (e && out(e)) { add(e.dex, region(e)); queue.push(...(e.family?.evolutions ?? [])); } }
     }
-    for (const s of before?.species ?? []) if (s[old]) add(s.d, s[old] === 1 ? null : s.f?.find((f) => f[0] === s[old])?.[1] ?? null);
+    for (const d of kind === "Dynamax" ? since(dates.dynamax) : []) add(d, null);
+    for (const s of before?.species ?? []) if (s[old] && !(kind === "Dynamax" && NOT_DYNAMAX.has(s.d))) add(s.d, s[old] === 1 ? null : s.f?.find((f) => f[0] === s[old])?.[1] ?? null);
     return found;
   };
   const dynamax = max("Dynamax", DYNAMAX, "x"), gigantamax = max("Gigantamax", GIGANTAMAX, "g");
 
+  const shadowsOut = new Set([...SHADOW, ...since(dates.shadow)]);
+  /** Costume numbers seen on each species, and the forms they were on. */
+  const wornBy = new Map();
+  for (const p of pics) {
+    const c = p.match(/^(\d+)_(?:f(\d+)_)?c(\d+)(?:_s)?$/);
+    if (!c || NEVER_OUT.has(`${c[1]}_${c[3]}`)) continue;
+    if (!wornBy.has(+c[1])) wornBy.set(+c[1], new Map());
+    const forms = wornBy.get(+c[1]);
+    forms.set(+c[3], [...new Set([...(forms.get(+c[3]) ?? []), +(c[2] ?? 0)])].sort((a, b) => a - b));
+  }
+
   const species = [];
-  for (const dex of [...new Set(plain.filter(out).map((p) => p.dex))].sort((a, b) => a - b)) {
+  for (const dex of [...new Set([...plain.filter(out).map((p) => p.dex), ...isOut])].sort((a, b) => a - b)) {
     const m = master.pokemon[dex];
     if (!m) continue;
     const forms = [], costumes = [];
     for (const f of Object.values(m.forms ?? {})) {
       if (!f.form || f.form === m.defaultFormId || ["Normal", "Shadow", "Purified"].includes(f.name) || SKIP.test(f.proto) || !pics.has(`${dex}_f${f.form}`)) continue;
+      if (LATER[f.proto] && Date.parse(LATER[f.proto]) > now) continue;
       const name = label(f.name, m.name);
-      if (f.isCostume || EVENT.test(f.proto)) costumes.push([f.form, costumeLabel(f.name)]);
+      if (f.isCostume || EVENT.test(f.proto)) costumes.push([f.form, eventLabel(f.proto, f.name)]);
+      else if (held(dex, f.proto)) continue;
       else if (!forms.some((x) => x[1] === name)) forms.push([f.form, name]);
     }
-    const worn = [...new Set([...pics].flatMap((p) => { const c = p.match(/^(\d+)_.*?c(\d+)/); return c && +c[1] === dex ? [+c[2]] : []; }))].sort((a, b) => a - b);
+    // [costume, name, form when it's only on that one], and the other forms it also comes on.
+    const worn = [], sizes = [];
+    for (const [c, on] of [...(wornBy.get(dex) ?? [])].sort((a, b) => a[0] - b[0])) {
+      const name = wornLabel(c, dex, master.costumes[c]?.name);
+      worn.push(on[0] ? [c, name, on[0]] : [c, name]);
+      for (const f of on.slice(1)) sizes.push([c, `${name}, ${label(m.forms[f].name, m.name)}`, f]);
+    }
     const base = m.forms?.[m.defaultFormId];
     const mega = [1, 2, 3, 4].filter((e) => pics.has(`${dex}_e${e}`));
     const megas = list.some((p) => p.dex === dex && tagged(p, "mega") && out(p)) ? (mega.includes(2) ? mega.filter((e) => e !== 1) : mega) : [];
     /** 1 for the usual form, or the number of the only form it comes in. */
     const as = (r) => (r === null ? 1 : forms.find((f) => f[1] === r)?.[0] ?? 1);
     const shadows = list.filter((p) => p.dex === dex && tagged(p, "shadow") && out(p)).map(region);
+    if (!shadows.length && shadowsOut.has(dex)) shadows.push(null);
     species.push({
       d: dex, n: m.name,
       // Where no form is the plain one (Unown, Vivillon), what the first one is called and its number.
       ...(forms.length && base && base.name !== "Normal" ? { b: label(base.name, m.name), i: base.form } : {}),
-      ...(forms.length ? { f: forms } : {}), ...(worn.length ? { c: worn.map((c) => [c, costumeLabel(master.costumes[c]?.name ?? `Costume ${c}`)]) } : {}),
+      ...(forms.length ? { f: forms } : {}), ...(worn.length ? { c: worn } : {}), ...(sizes.length ? { k: sizes } : {}),
       ...(costumes.length ? { e: costumes } : {}), ...(megas.length ? { m: megas } : {}),
       ...(shadows.length ? { s: as(shadows.includes(null) ? null : shadows[0]) } : {}), ...(m.misc?.tradable ? { t: 1 } : {}),
       ...(dynamax.has(dex) ? { x: as(dynamax.get(dex)) } : {}), ...(gigantamax.has(dex) ? { g: 1 } : {}),
     });
   }
-  // [number, name, 1 when it isn't from a place]
+  // A background is only listed with the Pokémon it comes with. Known ones, plus what poke-hub.fr has added since.
   const drawn = new Set((pictures.background ?? []).map((p) => p.replace(/\.\w+$/, "")));
-  const backgrounds = Object.values(master.locationCards ?? {}).filter((c) => drawn.has(String(c.id)))
-    .map((c) => [c.id, backgroundLabel(c.proto), ...(c.cardType === "SPECIAL_BACKGROUND" ? [1] : [])]);
-  return { species, backgrounds };
+  const cards = new Map(Object.values(master.locationCards ?? {}).map((c) => [c.id, c]));
+  const read = resolver(master.pokemon, (dex) => wornBy.get(dex) ?? new Map()), slugs = new Map((hub ?? []).map((h) => [h.slug, h]));
+  const free = [...slugs.keys()].filter((s) => !Object.values(KNOWN.hub).includes(s));
+  const old = new Map((before?.backgrounds ?? []).filter((b) => b.length > 3).map((b) => [b[0], [b[1], before.sets[b[3]]]]));
+  const listed = new Map(species.map((s) => [s.d, new Set([...(s.f ?? []), ...(s.e ?? [])].map((x) => x[0]))]));
+  const short = ([d, f, c]) => (c ? [d, f, c] : f ? [d, f] : d), long = (x) => (Array.isArray(x) ? [x[0], x[1] ?? 0, x[2] ?? 0] : [x, 0, 0]);
+  const sets = new Map(), backgrounds = [], unread = new Set();
+  for (const id of new Set([...drawn].map(Number).filter((n) => cards.has(n) || KNOWN.names[n]))) {
+    if (KNOWN.same[id]) continue;
+    const card = cards.get(id), page = slugs.get(KNOWN.hub[id] ?? (card && !KNOWN.names[id] ? match(card, free) : null));
+    const come = new Map();
+    const add = (x) => { const [d, f, c] = long(x); if (listed.has(d)) { const y = [d, listed.get(d).has(f) ? f : 0, c]; come.set(y.join(), y); } };
+    (KNOWN.pokemon[id] ?? []).forEach(add);
+    (old.get(id)?.[1] ?? []).forEach(add);
+    for (const text of page?.pokemon ?? []) { const x = read(text); if (x) add(x); else unread.add(text); }
+    if (!come.size) continue;
+    const key = JSON.stringify([...come.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(short));
+    if (!sets.has(key)) sets.set(key, sets.size);
+    const special = !card || card.cardType === "SPECIAL_BACKGROUND" || !card.cardType && /^sb_/.test(card.imageUrl ?? "");
+    backgrounds.push([id, KNOWN.names[id] ?? page?.name ?? old.get(id)?.[0] ?? backgroundLabel(card.proto), special ? 1 : 0, sets.get(key)]);
+  }
+  if (unread.size) console.warn(`::warning::Pokémon from poke-hub.fr that weren't recognised: ${[...unread].join(", ")}`);
+  // backgrounds: [number, name, 1 when it isn't from a place, which of the sets]. same: numbers that are one background.
+  return { species, backgrounds, sets: [...sets.keys()].map((s) => JSON.parse(s)), same: KNOWN.same };
 }

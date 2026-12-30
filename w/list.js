@@ -28,6 +28,6 @@ export function describe(w, dex) {
   if (w.k === BACKGROUND) return [back || "Background", "Any Pokémon"];
   const s = dex?.species.find((x) => x.d === w.d);
   const named = (list, id) => list?.find((x) => x[0] === id)?.[1];
-  const label = w.e ? MEGA[w.e] || "Mega" : w.c ? named(s?.c, w.c) : w.f ? named(s?.f, w.f) || named(s?.e, w.f) : s?.b;
+  const label = w.e ? MEGA[w.e] || "Mega" : w.c ? s?.k?.find((x) => x[0] === w.c && x[2] === w.f)?.[1] || named(s?.c, w.c) : w.f ? named(s?.f, w.f) || named(s?.e, w.f) : s?.b;
   return [s?.n || `#${w.d}`, [label, w.b ? back || "With a background" : null].filter(Boolean).join(", ")];
 }

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pokedex } from "../scripts/pokedex.mjs";
+import { KNOWN, match, readHub } from "../scripts/backgrounds.mjs";
+import { releases } from "../scripts/releases.mjs";
 
 const p = (dex, speciesId, speciesName, more = {}) => ({ dex, speciesId, speciesName, released: true, ...more });
 const f = (form, name, proto, isCostume) => ({ form, name, proto, isCostume });
@@ -23,14 +25,55 @@ const of = (d, dex) => d.species.find((s) => s.d === dex);
 test("forms, costumes and Megas that are out", () => {
   const d = pokedex({ ...source, events: [] });
   assert.deepEqual(d.species.map((s) => s.d), [6, 27, 28, 201]);
-  assert.deepEqual(of(d, 6), { d: 6, n: "Charizard", c: [[3, "GO Fest 2021"]], e: [[951, "Clone"]], m: [2, 3], s: 1, t: 1, x: 1, g: 1 });
+  assert.deepEqual(of(d, 6), { d: 6, n: "Charizard", c: [[3, "Ash's cap"]], e: [[951, "Clone"]], m: [2, 3], s: 1, t: 1, x: 1, g: 1 });
   assert.deepEqual(of(d, 201), { d: 201, n: "Unown", b: "F", i: 6, f: [[19, "S"]] });
 });
 
-test("backgrounds that have a picture, by name", () => {
-  const cards = [[4, "LC_2023_LONDON_GOFEST_001"], [9, "LC_SPECIALBACKGROUND_SEASON17", "SPECIAL_BACKGROUND"], [12, "LC_2025_CITYSAFARI2025_TW_002"], [99, "LC_HIDDEN"]];
-  const d = pokedex({ ...source, events: [], master: { ...source.master, locationCards: Object.fromEntries(cards.map(([id, proto, cardType]) => [id, { id, proto, cardType }])) }, pictures: { ...source.pictures, background: ["4.webp", "9.webp", "12.webp"] } });
-  assert.deepEqual(d.backgrounds, [[4, "London GO Fest 2023"], [9, "Season 17", 1], [12, "City Safari Taiwan 2 2025 2025"]]);
+test("backgrounds come with their Pokémon, or not at all", () => {
+  const cards = [[2, "LC_2023_JEJU_AIRADVENTURES_001"], [77, "LC_2025_OSAKA_EVENT_001"], [93, "LC_2025_OSAKA_EVENT_002"], [901, "LC_2027_SPRING_GOFEST_001", "SPECIAL_BACKGROUND"], [902, "LC_2027_NOBODY_KNOWS"], [82, "LC_REGI"]];
+  const hub = [{ slug: "go-fest-2027-spring", name: "GO Fest 2027: Spring", pokemon: ["Charizard", "Sandshrew Alola", "Charizard Explorer hat", "Charizard Copy 2019"] }, { slug: "go-tour-2027-x", name: "Another", pokemon: ["Unown"] }];
+  const with_ = (more) => pokedex({ ...source, events: [], master: { ...source.master, locationCards: Object.fromEntries(cards.map(([id, proto, cardType]) => [id, { id, proto, cardType }])) }, pictures: { ...source.pictures, background: cards.map((c) => `${c[0]}.webp`) }, ...more });
+  const shown = (d) => d.backgrounds.map(([id, name, special, set]) => [id, name, special, d.sets[set]]);
+  const d = with_({ hub });
+  // 93 is known to come with the Kanto starters, of which only Charizard is in this small list; 77's Pikachu isn't, so it isn't either.
+  assert.deepEqual(shown(d), [[93, "Stamp Rally: EXPO 2025 Starters", 0, [6]], [901, "GO Fest 2027: Spring", 1, [6, [6, 951], [27, 52]]]]);
+  // Kept when the page can't be read next time.
+  assert.deepEqual(shown(with_({ before: d })), shown(d));
+  assert.equal(d.same[82], 81);
+});
+
+test("a new background finds its page only when there's no doubt", () => {
+  const slugs = ["go-fest-2027-spring", "go-fest-2027-tokyo", "pokemon-x", "city-safari-2027-berlin"];
+  assert.equal(match({ proto: "LC_2027_TOKYO_GOFEST_001", imageUrl: "lc_GoFest2027_tokyo" }, slugs), "go-fest-2027-tokyo"); assert.equal(match({ proto: "LC_CITYSAFARI2027_BERLIN" }, slugs), "city-safari-2027-berlin");
+  assert.equal(match({ proto: "LC_2027_GOFEST" }, slugs), null); assert.equal(match({ proto: "LC_X" }, slugs), null);
+});
+
+test("poke-hub.fr's page", () => {
+  const html = `<select data-pokehub-bg-filter="pokemon"><option value="">Any</option><option value="7">Pikachu Brendan&#039;s hat</option><option value="9">Eevee</option></select><a href="https://poke-hub.fr/pokemon-go/backgrounds/safari_2027_x" data-search="q" data-name="City Safari 2027 : X" data-type="location" data-pokemon="9 7 5"><span>`;
+  assert.deepEqual(readHub(html), [{ slug: "safari_2027_x", name: "City Safari 2027: X", pokemon: ["Eevee", "Pikachu Brendan's hat"] }]);
+});
+
+test("every known background has a name and Pokémon, each page is used once", () => {
+  const ids = Object.keys(KNOWN.pokemon);
+  assert.ok(ids.length >= 270); assert.ok(ids.every((id) => KNOWN.names[id] && KNOWN.pokemon[id].length)); assert.equal(new Set(Object.values(KNOWN.names)).size, ids.length);
+  assert.equal(new Set(Object.values(KNOWN.hub)).size, Object.keys(KNOWN.hub).length);
+});
+
+test("what's out by date, from any source", () => {
+  const row = (when, who) => `|-\n| ${when}\n| ${who}\n| note\n`;
+  const wiki = {
+    species: `==List of Pokémon by date==\n{|\n${row("Jul 6, 2016", "{{MSP/GO|0006|Charizard}}")}${row("Jan 19, 2027", "{{MSP/GO|0493|Arceus}}<!--{{MS|0201|Unown}}-->")}|}\n===Unreleased Pokémon===\n{{MSP/GO|0001|X}}`,
+    dynamax: `{|\n${row("Sep 10, 2024", "{{MSP/GO|0006|Charizard}}")}${row("Jan 11, 2027", "{{MSP/GO|0201|Unown}}")}|}`,
+    shadow: "==List of Shadow Pokémon==\n{{lop/shadow/GO|0027|Sandshrew|1|2|3|July 22, 2019|candy=X}}<!--\n-->{{lop/shadow/GO|0201|Unown|1|2|3|}}\n==Unobtainable Shadow Pokémon==",
+  };
+  assert.deepEqual([...releases(wiki).species.keys()], ["0006", "0493"]);
+  const on = (day) => pokedex({ ...source, events: [], wiki, now: Date.parse(day) });
+  assert.equal(of(on("2027-01-18"), 493), undefined); assert.ok(of(on("2027-01-19"), 493)); assert.equal(of(on("2027-01-10"), 201).x, undefined); assert.equal(of(on("2027-01-12"), 201).x, 1);
+  assert.equal(of(on("2027-01-10"), 27).s, 1); assert.equal(of(on("2027-01-10"), 201).s, undefined);
+  // DialgaDex knows ones that can't battle, and forms that aren't out. All "no" for one that is out only means it's behind.
+  const dialga = [{ id: 493, form: "Normal", released: true }, { id: 27, form: "Normal", released: true }, { id: 27, form: "Alola", released: false }, { id: 201, form: "S", released: false }];
+  const d = pokedex({ ...source, events: [], dialga });
+  assert.ok(of(d, 493)); assert.equal(of(d, 27).f, undefined); assert.deepEqual(of(d, 201).f, [[19, "S"]]);
 });
 
 test("Dynamax from events once they start, with evolutions, and kept after", () => {
