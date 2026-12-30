@@ -137,7 +137,7 @@ async function start() {
   let data;
   try {
     const r = await fetch(`${API}/v1/share/${shareId}/data`);
-    if (r.status === 404) return fail("Collection not found", "This link was deleted, or it was never shared.");
+    if (r.status === 404) return fail("Collection not found", "This link has run out or was deleted. Ask for a new one.");
     if (!r.ok) throw new Error(String(r.status));
     data = await r.json();
   } catch {
