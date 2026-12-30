@@ -756,8 +756,8 @@ function help() {
   reading("Search help", "help", el("p", { text: "It works like the search in the game. Anything that wasn't shared finds nothing." }), ...rows.map(([a, b]) => el("div", {}, el("b", { text: a }), b)));
 }
 function about() {
-  reading("About this page", "sources", el("p", { text: "Shared from Pogo Scanner. It shows what the owner chose to share, as it was on the day they shared it." }),
-    el("p", {}, el("a", { href: "../", text: "What is Pogo Scanner?" })),
+  reading("About this page", "sources", el("p", { text: "Shared from PoGo Box. It shows what the owner chose to share, as it was on the day they shared it." }),
+    el("p", {}, el("a", { href: "../", text: "What is PoGo Box?" })),
     el("p", { text: "Pokémon pictures come from the UICONS community icon set. PvP ranks are worked out on this page, with stats from PvPoke." }), el("p", { text: "Not affiliated with Niantic, Scopely, Nintendo or The Pokémon Company." }));
 }
 function sources() {
