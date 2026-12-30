@@ -52,6 +52,9 @@ h2+.lead{margin-top:12px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .pair figcaption{font-weight:700;line-height:1.3;margin-top:10px}
 
+.facts{display:grid;gap:32px;padding-bottom:72px}
+.facts h2{font-size:clamp(1.4rem,1.2rem + .8vw,1.75rem)}
+
 .night{background:var(--night);color:#F4F7E9}
 .night .wrap{display:grid;gap:32px;padding:64px 0}
 .night .lead{color:#CFDDBB}
@@ -84,6 +87,7 @@ footer p+p{margin-top:8px}
 @media (min-width:940px){
   .hero{grid-template-columns:5fr 6fr;gap:56px;align-items:center;padding:36px 0 96px}
   .pair .game{margin-top:56px}
+  .facts{grid-template-columns:1fr 1fr;gap:56px;padding-bottom:88px}
   .gain{grid-template-columns:1fr 1fr;align-items:center;gap:56px}
   .night .wrap{padding:88px 0;gap:44px}
   .scans{grid-template-columns:repeat(3,1fr);gap:28px}
@@ -105,6 +109,7 @@ footer p+p{margin-top:8px}
   .pair figure img{border-width:3px;border-radius:14px;aspect-ratio:900/1010;object-fit:cover;object-position:top}
   .pair figcaption{font-size:.9375rem;margin-top:8px}
   h2+.lead{margin-top:8px}
+  .facts{gap:24px;padding-bottom:44px}
   .night .wrap{padding:40px 0 44px;gap:22px}
   .scans{gap:16px 10px}
   .scans img{border-width:3px!important;border-radius:14px!important}
@@ -147,6 +152,17 @@ footer p+p{margin-top:8px}
   <div class="pair">
     <figure class="app"><img src="img/search.webp" width="900" height="1011" alt="Pogo Scanner showing a search for iv96-100 with five Pokémon picked"><figcaption>Pick in Pogo Scanner</figcaption></figure>
     <figure class="game"><img src="img/game.webp" width="900" height="1047" alt="The same five Pokémon found by a search in Pokémon GO"><figcaption>Find in Pokémon GO</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap facts">
+  <div>
+    <h2>It never records your screen</h2>
+    <p class="lead">No screen recording and no screenshots, in any part of the app. It reads what the game already saves on your phone.</p>
+  </div>
+  <div>
+    <h2>Your whole collection is just there</h2>
+    <p class="lead">Once Shizuku is running, all your Pokémon and stats load by themselves. There’s nothing to scan, type in or import.</p>
   </div>
 </section>
 
