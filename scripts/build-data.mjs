@@ -6,6 +6,7 @@
 //    Pokédex (pokedex.mjs). The last one is read once a day.
 // Usage: node scripts/build-data.mjs <outDir>
 
+import { current, schedule } from "./raid-schedule.mjs";
 import { raids } from "./raids.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pokedex } from "./pokedex.mjs";
@@ -86,11 +87,19 @@ function names(master) {
 /** Each file, how to make it, and what it must contain. A bad or missing source keeps the copy published before. */
 const pvpoke = get(PVPOKE), masterfile = get(MASTERFILE);
 pvpoke.catch(() => {}); masterfile.catch(() => {});
+const lineups = readFile(`${OUT}/raids-schedule.json`, "utf8").then(JSON.parse).catch(() => null)
+  .then((before) => schedule({ get, before, warn: (w) => console.warn(`::warning::${w}`) }));
+lineups.catch(() => {});
 const FILES = {
   "gamemaster.json": [async () => gamemaster(await pvpoke), (d) => d.species.length > 900],
   "battle.json": [async () => battle(await pvpoke), (d) => d.pokemon.length > 900 && d.moves.length > 250],
   "rocket.json": [() => get(`${SCRAPED_DUCK}/rocketLineups.min.json`), (d) => Array.isArray(d) && d.length > 0],
+  // Every lineup LeekDuck has announced, for the app to switch and look ahead by its own clock.
+  "raids-schedule.json": [() => lineups, (d) => d.lineups.some((l) => !l.shadow)],
+  // Today's bosses. ScrapedDuck's copy and the event calendar are for when the schedule can't be read.
   "raids.json": [async () => {
+    const list = await lineups.then((d) => current(d.lineups), () => []);
+    if (list.length) return list;
     const [page, events] = await Promise.all([get(`${SCRAPED_DUCK}/raids.min.json`), extra("The event calendar", get(`${SCRAPED_DUCK}/events.min.json`))]);
     const gm = events && await extra("Stats for new raid bosses", pvpoke);
     return gm ? raids({ page, events, species: gm.pokemon, cpm: CPM, warn: (w) => console.warn(`::warning::${w}`) }) : page;
