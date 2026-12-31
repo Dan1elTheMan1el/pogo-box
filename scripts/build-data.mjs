@@ -6,6 +6,7 @@
 //    Pokédex (pokedex.mjs). The last one is read once a day.
 // Usage: node scripts/build-data.mjs <outDir>
 
+import { raids } from "./raids.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pokedex } from "./pokedex.mjs";
 import { readHub } from "./backgrounds.mjs";
@@ -89,7 +90,11 @@ const FILES = {
   "gamemaster.json": [async () => gamemaster(await pvpoke), (d) => d.species.length > 900],
   "battle.json": [async () => battle(await pvpoke), (d) => d.pokemon.length > 900 && d.moves.length > 250],
   "rocket.json": [() => get(`${SCRAPED_DUCK}/rocketLineups.min.json`), (d) => Array.isArray(d) && d.length > 0],
-  "raids.json": [() => get(`${SCRAPED_DUCK}/raids.min.json`), (d) => Array.isArray(d) && d.length > 0],
+  "raids.json": [async () => {
+    const [page, events] = await Promise.all([get(`${SCRAPED_DUCK}/raids.min.json`), extra("The event calendar", get(`${SCRAPED_DUCK}/events.min.json`))]);
+    const gm = events && await extra("Stats for new raid bosses", pvpoke);
+    return gm ? raids({ page, events, species: gm.pokemon, cpm: CPM, warn: (w) => console.warn(`::warning::${w}`) }) : page;
+  }, (d) => Array.isArray(d) && d.length > 0],
   "research.json": [() => get(`${SCRAPED_DUCK}/research.min.json`), (d) => Array.isArray(d) && d.length > 0],
   // The game's own names by number, in the shape of the app's bundled pogo_enums.json, for what's newer than the app.
   "names.json": [async () => names(await masterfile), (d) => Object.keys(d.HoloPokemonMove).length > 400 && Object.keys(d.Form).length > 1400],
