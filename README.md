@@ -6,7 +6,8 @@ Built every 3 hours by `scripts/build-data.mjs` on the `main` branch. Don't edit
 |---|---|---|
 | `gamemaster.json` | Base stats, types, forms, evolutions | [PvPoke](https://github.com/pvpoke/pvpoke) |
 | `battle.json` | Moves and movesets for Trainer Battles | [PvPoke](https://github.com/pvpoke/pvpoke) |
-| `raids.json` | Current raid bosses | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
+| `raids.json` | Current raid bosses | [LeekDuck.com](https://leekduck.com), or through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) when its schedule cannot be read |
+| `raids-schedule.json` | Raid bosses now and announced, with their times | [LeekDuck.com](https://leekduck.com) |
 | `rocket.json` | Current Team GO Rocket lineups | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
 | `research.json` | Current field research | [LeekDuck.com](https://leekduck.com), through [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) |
 | `pokedex.json` | Species, forms, costumes, Megas, Shadows, Max Pokémon, and which Pokémon come with each background | [PvPoke](https://github.com/pvpoke/pvpoke), [WatWowMap](https://github.com/WatWowMap/Masterfile-Generator), [DialgaDex's data](https://github.com/mgrann03/pokemon-resources), [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_availability_in_Pok%C3%A9mon_GO) (checked by hand), [Poké HUB](https://poke-hub.fr/en/pokemon-go/backgrounds) (backgrounds), [LeekDuck.com](https://leekduck.com) through ScrapedDuck |
